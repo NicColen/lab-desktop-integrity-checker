@@ -1,0 +1,74 @@
+# Research versus implementation evidence
+
+## V0.5 software, controls and reliability — 14 December 2026
+
+Microsoft documentation informed the rules below. The installed provider definitions provided additional evidence of XML field names and versions. They do not prove that logging was enabled, that events were retained or that the collector can acquire them on another Windows build. [Observed checks](VALIDATION.md) · [Rule and field limits](ACTIVITY_REVIEW.md)
+
+| Source | Use in this build |
+|---|---|
+| [Process creation 4688](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4688) and [service installation 4697](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4697) | Separate the creator, process target and configured service identity. The additional 4697 v1 fields were verified in the local provider definition. |
+| Scheduled task [4698](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4698), [4699](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4699), [4700](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4700), [4701](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4701), [4702](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4702) | Check event-specific task fields including TaskContentNew for updates. Preserve definitions in the full source only. |
+| [Registry audit 4657](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4657), [Run and RunOnce](https://learn.microsoft.com/en-us/windows/win32/setupapi/run-and-runonce-registry-keys), [Windows PowerShell logging](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging?view=powershell-5.1) | The approved-folder reference filter is a project choice. Script review is opt-in and limited to identifiers and fragment numbers. |
+| [Windows Installer event logging](https://learn.microsoft.com/en-us/windows/win32/msi/event-logging) and [Installer messages](https://learn.microsoft.com/en-us/windows/win32/msi/windows-installer-error-messages) | Numeric status and product insertion positions for 1033–1035. The 117xx candidates use Installer message identifiers. Classic provider layouts need build validation. |
+| [System event troubleshooting](https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs), [shutdown reasons](https://learn.microsoft.com/en-us/windows/win32/shutdown/system-shutdown-reason-codes), [Kernel-Power 41](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/event-id-41-restart) | Interpret service, update, restart and failure context separately. Community examples of [7045](https://learn.microsoft.com/en-us/answers/questions/2798711/need-help-pc-keeps-freezing?page=2) and [update failure 20](https://learn.microsoft.com/en-us/answers/questions/4210524/windows-updates-fail-to-install-error-0x800f0922) were research inputs. Local template inspection confirmed Windows Update 19/20 v0–1. |
+| [Defender operational events](https://learn.microsoft.com/en-us/defender-endpoint/troubleshoot-microsoft-defender-antivirus), firewall [4946](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4946), [4947](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4947), [4948](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4948) | Use distinct action and result fields. Rule changes do not identify an initiating subject. |
+| [Application failures](https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/troubleshoot-application-service-crashing-behavior), [storage errors](https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors), [disk 51](https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/event-id-51-information), [driver 219](https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/event-id-219-when-device-plugged-in-windows-system) | These are possible operational explanations. A reported failure cannot establish deliberate interference or impact on a particular test. |
+
+## V0.4 file and device inputs — 14 December 2026
+
+| Microsoft documentation | Interpretation used in the checker |
+|---|---|
+| [File system audit](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-file-system) and [removable storage audit](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-removable-storage) | Ordinary file-system auditing depends on applicable object audit rules. The removable storage subcategory can cover activity without those object rules. Both rely on logging already in place. Shared IDs cannot establish the subcategory or physical device on their own. |
+| [4656](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4656), [4663](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4663) and [access mask constants](https://learn.microsoft.com/en-us/windows/win32/fileio/file-access-rights-constants) | Separate handle requests from rights used. File and directory bits can have different meanings. Preserve raw hexadecimal masks, unknown bits and the supplied task number. |
+| [4660](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4660) and [4658](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4658) | A deletion can concern several object types. A handle close ends potential context. The source-local 4663 association, continuity checks and numerical limits are [project heuristics](FILE_DEVICE_REVIEW.md), with no guarantee of a unique historical identity. |
+| [4670](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4670) | Require the old and new security descriptor fields. Preserve both in XML for manual interpretation. |
+| [6416](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-6416), [device classes](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/system-defined-device-setup-classes-available-to-vendors) and [USBSTOR identifiers](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/identifiers-generated-by-usbstor-sys) | Microsoft lists Windows 10 as the minimum desktop OS and describes the additional version 1 fields from 1511. Version 0 is inferred from the documented field differences. Class GUID and USBSTOR hints guide inventory comparison. They cannot establish the operator, every insertion, removable status or any transfer. |
+
+These references describe Windows behavior. Synthetic XML exercises the implemented rules. Target builds, especially older file payloads, localized fields, device versions and actual audit availability require [native validation](VALIDATION.md).
+
+## V0.3 identity and session inputs — 14 December 2026
+
+Windows identifies the recording computer in the System block. Local accounts are issued by that computer's security authority. The exact-name map is a project rule. A match describes the SID in a specific role, subject to roster accuracy and the integrity of the supplied log. [Event computer](https://learn.microsoft.com/en-us/windows/win32/wes/eventschema-computer-systempropertiestype-element) · [Microsoft SID documentation](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/understand-security-identifiers)
+
+| Microsoft examples | Supported interpretation |
+|---|---|
+| [4720](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4720), [4722](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4722), [4724](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4724), [4725](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4725), [4726](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4726) | Account lifecycle and password reset attempts. Use available [audit outcome keywords](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.eventing.reader.standardeventkeywords) to distinguish success and failure on 4724. |
+| [4732](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4732), [4733](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4733), [4672](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4672) | Distinguish subject, group and member. Identify built-in Administrators by S-1-5-32-544. Special privileges assigned at logon do not demonstrate exercise of those rights. |
+| [4624](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624), [4625](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4625), [4634](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4634), [4647](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4647) | Record logon type and keep requesting subjects separate from successful, attempted and closing session identities. |
+| [4778](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4778), [4779](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4779), [4800](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4800), [4801](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4801) | Reconnect/disconnect, lock/unlock. Name-only session records cannot establish a SID match. |
+
+These are documented schemas exercised with synthetic records. Native build and language gates remain open. [Validation](VALIDATION.md)
+
+## V0.2 development inputs — 14 December 2026
+
+The review rule compares a designated local/domain user SID against the event subject. Only explicitly supported XML paths can supply that subject. The built-in Administrator uses RID 500. Choosing a nonreserved SID verified by company IT is a project rule. A name, position or administrator group cannot substitute for that SID. [Security identifiers](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/understand-security-identifiers) · [Well-known identities](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-dtyp/81d92bba-d22b-4a8c-908a-554ab29148ab)
+
+| Documented input | Implemented handling and limits |
+|---|---|
+| Security-Auditing [4657](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4657) and [4719](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4719) | Version 0 named EventData subject fields. Registry handling is limited to time-zone paths. 4719 retains the subcategory GUID and raw change codes. Time-zone semantics require build-specific validation. |
+| Eventlog [1100](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-1100), [1104](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-1104), [1105](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-1105) and [1108](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-1108) | Security v0 namespaced UserData indicates logging service shutdown, log full, automatic backup and processing error. No supported actor subject. |
+
+These checks have synthetic coverage only. Windows can enforce different desktop script policies by scope. The manual launcher honors the local policy. [PowerShell execution policy](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies?view=powershell-5.1) · [Actual validation](VALIDATION.md)
+
+## V0.1 research
+
+Reviewed 2026-12-09. Runtime requires no internet. Documentation lookup during development is separate from collector behavior.
+
+| Topic | Documented/input claim | Implemented treatment | Actual local validation |
+|---|---|---|---|
+| Security 4616 | Microsoft documents named previous/new UTC times and subject fields, with process information added in v1 | Check the version-specific EventData fields and timestamp syntax. Retain incomplete candidates with field diagnostics. | Complete v0/v1, missing, blank, invalid date/offset, duplicate field and unknown-version synthetic cases |
+| Security 1102 | Microsoft documents Eventlog v0 and four subject fields in namespaced LogFileCleared UserData | Require the subject fields in the Eventlog namespace and report unusable or missing values | Complete, empty, partial, wrong-provider and wrong-namespace synthetic cases |
+| Full export | wevtutil documents full channel/file export; .NET Windows event APIs expose ExportLog | EventLogSession.ExportLog for channels; byte copy for archive files | Positive native export pending lab gate |
+| Disabled channel history | Startup review says disabled channels can retain history | Never skip based on IsEnabled | Code path reviewed; native disabled-history gate pending |
+| Time-zone candidates | Earlier chat cites Kernel-General 22/24, EventLog 6013 and registry 4657 | Candidate/context only, BuildValidationRequired; registry path requires TimeZoneInformation | Synthetic candidate routing only |
+| Kernel-General 1 | Earlier chat cites system clock changes | ClockCandidate, raw OldTime/NewTime when supplied | Build/schema validation pending |
+| Time-Service | Earlier chat cites traceability and 257–266 | All events from exact provider retained as context; no manual-change classification | Native/bilingual/build behavior pending |
+
+Primary documentation:
+
+* [Microsoft 4616](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4616)
+* [Microsoft 1102](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-1102)
+* [wevtutil](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/wevtutil)
+* [Windows event schema](https://learn.microsoft.com/en-us/windows/win32/wes/eventschema-elements)
+
+Microsoft's current command documentation does not itself establish Windows 7 runtime compatibility. Documentation examples, inherited assertions and synthetic fixtures must not be reported as native-OS tests. No conclusion about audit completeness or human intent is derived from absent events.

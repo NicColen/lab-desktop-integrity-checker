@@ -1,0 +1,3129 @@
+Lab Desktop Integrity Checker V0.5.0-dev | 14 December 2026
+Read-only source reference for chat sessions that cannot extract a ZIP. Never run this combined text as a script.
+The verified ZIP holds the complete development tree including the test suite. Find a file below by its BEGIN FILE line.
+
+=== BEGIN FILE SESSION_HANDOFF.md ===
+# Lab Desktop Integrity Checker
+
+**14 December 2026 · V0.5.0-dev · Development handoff**
+
+The tool reviews Windows records for issues that might affect a laboratory test. It runs offline using installed Windows PowerShell and produces a review list for a person to assess. V0.5 is implemented in the source tree. The next planned milestone is V0.6. Native validation and deployment remain open.
+
+## Resume in another session
+
+Copy this request into a new chat when you want to continue.
+
+> Continue Lab Desktop Integrity Checker from the V0.5.0-dev handoff. Read SESSION_HANDOFF.md, AGENTS.md, PROJECT_HANDOFF.md, README.md, docs/INTEGRITY_CHECK_PLAN.md and docs/VALIDATION.md when available. Confirm which files and Windows tools you can actually access. Preserve prior handoffs, evidence and individual IT SID matching per desktop. Use synthetic tests only. Start with the V0.6 design for correlation, presentation-only grouping of duplicates, a restricted management summary and separate reviewer notes. If you only have this brief, work on the design and test cases. Do not claim code changes or Windows execution without access.
+
+On mobile, this summary is enough for planning. On a development PC, use the current project folder or the verified **LDIC-0.5.0-dev-session-handoff.zip**. The development snapshot is separate from the archived V0.1.2 Hyper-V lab transfer. The older START-HERE-LAB.md applies only to that earlier release.
+
+## Verify the desktop copy
+
+1. On a trusted Windows PowerShell 5.1 development machine, compare the ZIP hash with the value in the private handoff or originating chat. Extract to a fresh, short folder. Never extract over an existing project or case.
+2. From the extracted root, verify the internal manifest **before** generating any outputs. The included transfer verifier requires Windows PowerShell 5.1 and checks the complete file set, including hidden files. It is separate from the collector's Windows 7 compatibility target.
+3. Run the synthetic suite using the installed Windows PowerShell when local policy permits. A successful run writes a new folder under test-results. Use a clean extraction if checking the original package manifest again.
+
+~~~powershell
+# In the directory containing the ZIP
+Get-FileHash -Algorithm SHA256 -LiteralPath .\LDIC-0.5.0-dev-session-handoff.zip
+
+# In the freshly extracted root
+powershell.exe -NoProfile -File .\tools\Verify-LabTransfer.ps1
+# Check the verifier succeeded before running the tests
+powershell.exe -NoProfile -File .\tests\Run-Tests.ps1
+~~~
+
+The source package includes both launchers, all source and tests, empty CSV templates, development documentation, the VM runbook and results template. It omits generated cases, raw mobile conversations, live site settings, Git metadata and prior ZIP files. The original handoffs stay in the original workspace. Only the transfer copy of the inventory and local test links is shortened for portability. There is no Git commit or remote for this snapshot. Compare hashes before combining copies.
+
+## Decisions to preserve
+
+- **Scope.** Windows-retained records on the testing desktop. Use synthetic or explicitly authorized lab-only inputs. Never access production employee records. No network or external modules at runtime. Launch manually from approved storage. The full preserved logs can contain activity outside the reporting filters.
+- **Identity.** Each desktop has a separately created local company IT administrator. Use the exact computer recorded in each event and its verified full account SID. Never substitute a matching username, role, group, default Administrator, manager, target account or service identity. An IT match still needs approval review. Flag other, unknown, ambiguous and unconfigured actors. Keep all candidates visible and avoid misconduct scores.
+- **Evidence.** Preserve full EVTX before parsing. Record provenance, SHA-256, integrity and coverage per source. Attempt disabled channels. Keep no matches, missing input, exclusions, denial, unsupported schemas, partial reads and failed integrity distinct. No matches cannot prove nothing changed. Use structured provider, ID, version and field checks across languages.
+- **Compatibility.** Target Windows 7 SP1, 10 and 11 in English and Chinese. Keep runtime syntax compatible with stock Windows 7 PowerShell 2.0. Never enable it on modern Windows. Do not change auditing, channels, clocks, zones, system policy or source evidence. Deliberate clock tests require disposable VMs. Hyper-V is deferred and unnecessary for normal operation.
+
+## What works in development
+
+| Area | Current behavior |
+|---|---|
+| Acquisition | Guided input selection, read-only preview, full channel exports or archive copies, SHA-256, checkpoints and manifests. |
+| Time and log integrity | Clock and time-zone candidates, log clears, logging disruptions and audit policy. Security 1102 uses Microsoft-Windows-Eventlog and namespaced UserData. Time-zone rules still require build checks. |
+| People and access | Accounts, local groups, privileges, logons, remote and local sessions, and per-computer SID comparisons. |
+| Files and devices | Approved folder audits, cautious links for unnamed deletions and external-device recognition. A device event cannot establish a transfer. Windows 7 is outside the documented 6416 range. |
+| Software and reliability | Software, updates, services, tasks, registry scope, firewall, Defender, interruptions, crashes and selected storage and driver events. Process creation and PowerShell script metadata are optional. Raw activity and 4657 payloads stay in the preserved source. |
+
+IT prepares CompanyITAdmins.csv from the blank template. FileReviewPaths.csv is optional and controls file reporting. No site identities or approved folders have been supplied. Keep both local and protected. Do not request employee records in a chat.
+
+## Where to work
+
+| File | Role |
+|---|---|
+| [README](README.md) and [project handoff](PROJECT_HANDOFF.md) | Setup, agreed behavior, unresolved points and prior decisions. |
+| [Collector](src/LabIntegrity.psm1) and [review logic](src/Review.ps1) | Acquisition, dispatch, provenance, account classification, reports and per-source coverage. Event-specific helpers are beside them. |
+| [File and device review](docs/FILE_DEVICE_REVIEW.md) and [activity review](docs/ACTIVITY_REVIEW.md) | Selection rules, source limitations and interpretation. |
+| [Test suite](tests/Run-Tests.ps1), [validation record](docs/VALIDATION.md) and [research](docs/RESEARCH.md) | Reproducible synthetic checks, observed behavior and documented inputs. |
+| [Milestones](docs/INTEGRITY_CHECK_PLAN.md#milestones) and [six-guest matrix](docs/VM_RESULTS_TEMPLATE.csv) | Remaining scope and native testing. |
+
+Open report.html and review.csv for the main review. Check coverage.csv before interpreting results. events.csv, clock.csv, timezone.csv, file-device.csv and activity.csv retain supporting references. Inspect run.clixml, evidence and manifest-sha256.csv for provenance. Protect the whole case.
+
+## Validation boundary
+
+The recorded V0.5 run passed **596 synthetic assertions** on Windows PowerShell 5.1.26100.10248. Independent checks verified 313 files in 11 cases. A separate 5,000-event mock process run took 19.876 seconds and peaked at 242.5 MiB. Event objects still accumulate in memory. This does not establish a safe production volume.
+
+Positive acquisition of a populated native EVTX, physical USB behavior, script policy, representative volume and interruptions, site configuration, and all six native OS and language combinations remain open. Local default script policy was Restricted. A disposable test process allowed the synthetic checks. No employee records were used. Check actual builds and available auditing before making claims.
+
+## Suggested V0.6 acceptance checks
+
+The four goals are in the milestone plan. The following implementation ideas are proposals for the next session.
+
+1. **Correlation.** Keep associations explainable and source-aware. Test clock rollback, reboot boundaries, cross-desktop archives and reused identifiers. Leave conflicting evidence unresolved.
+2. **Duplicate presentation.** Group demonstrably equivalent records across overlapping exports only in a derived view. Show counts and all original references. Same record ID on different computers, channels or after a reset must never suffice.
+3. **Restricted summary.** Retain material observations, impact questions, evidence references, IT status and coverage limitations. Test that private identities, paths, settings and payloads stay out of management output.
+4. **Independent notes.** Keep reviewer decisions outside the sealed case. Test that annotations leave original evidence, hashes and the manifest unchanged. Preserve prior notes and unresolved questions.
+
+Rerun the synthetic suite after code changes. Record actual results and still-open native checks in docs/VALIDATION.md. Keep new requirements and user decisions distinct from these initial suggestions.
+
+=== END FILE SESSION_HANDOFF.md ===
+
+=== BEGIN FILE AGENTS.md ===
+# Lab Desktop Integrity Checker
+
+Preserve handoffs under handoffs/ unchanged. Treat historical chat technical claims as research, not verified behavior. Current user requirements and PROJECT_HANDOFF.md define V0.1.
+
+Work only with synthetic or explicitly authorized lab evidence. Never access employee records during development. Never change clocks, time zones, auditing, log configuration, or source evidence. Clock-changing validation requires disposable VMs.
+
+Use installed Windows PowerShell. Keep runtime syntax compatible with PowerShell 2.0 for stock Windows 7, but never install or enable PowerShell 2.0 on modern Windows. Native execution on each supported OS remains a release gate. No network or external modules at runtime.
+
+Preserve full EVTX before parsing, hash with SHA-256, record provenance and failures. Never describe absent matches as proof of no changes. Disabled channels must still be attempted. Match XML provider, event ID, version and fields; do not depend on localized message text. Time-zone schemas require build-specific validation. Security 1102 is Microsoft-Windows-Eventlog with namespaced UserData.
+
+Run tests/Run-Tests.ps1 with installed Windows PowerShell after code changes. Record what was actually tested and what remains unverified in docs/VALIDATION.md.
+
+=== END FILE AGENTS.md ===
+
+=== BEGIN FILE PROJECT_HANDOFF.md ===
+# Updated project handoff — 2026-12-14
+
+Project: **Lab Desktop Integrity Checker**. The current user request supersedes the provisional mobile-chat name Windows Time Auditor.
+
+For another mobile or desktop session, start with the [V0.5.0-dev session handoff](SESSION_HANDOFF.md). It includes the resumption prompt, source verification, validation limits and proposed V0.6 acceptance checks.
+
+**Workspace V0.5.0-dev.** Each desktop has a separately created local IT administrator. The guided launcher requires an IT-approved CompanyITAdmins.csv with one exact computer name and unique full SID per desktop. Resolve the mapping separately for each event. Unknown computers stay flagged. Supply the real assignments when preparing the kit. The repository includes blank templates only. [Map setup](README.md#set-up-the-local-it-account-map) · [Revised milestones](docs/INTEGRITY_CHECK_PLAN.md#milestones)
+
+**V0.5 activity review.** Software and update records, service and task changes, scoped registry changes, protective controls and reliability candidates appear in activity.csv and the main reports. Process creation and PowerShell script metadata require separate selections. The guided launcher offers additional channels without changing legacy channel defaults. Treat service identities, target tokens, provider SIDs and reporting users separately from initiating subjects. Never infer misconduct from a match. Full activity and 4657 payloads stay in the restricted source. [Review guide](docs/ACTIVITY_REVIEW.md) · [Load and validation results](docs/VALIDATION.md)
+
+FileReviewPaths.csv opts individual computers and folders into review of Security 4656, 4663, 4660 and 4670. Unresolved file activity is counted separately from matches. Security 6416 shows a registering account and device context. Device-to-file association needs independent corroboration. No approved site paths or actual device inventory have been supplied. [Configuration](README.md#choose-the-approved-folders) · [Interpretation and pilot checks](docs/FILE_DEVICE_REVIEW.md)
+
+The account and session rules now cover local account changes, reset attempts, local groups, privilege assignment, successful and failed sign-ins, logoff, reconnect/disconnect and lock/unlock. All future checks must preserve the distinction between recorded subjects, affected accounts, group members and sessions. Every finding requires human review, including company IT matches.
+
+**Packaged version V0.1.2.** The archived transfer kit includes hidden evidence and incomplete Security 4616/1102 handling. Its 96-assertion result belongs to that version. The current workspace has separate validation results. [Validation record](docs/VALIDATION.md)
+
+## Reconciled V0.1
+
+Portable offline PowerShell tool; target Windows 7, 10, 11, English and Chinese. Discover selected active channels, default/configured archive directories and explicit authorized archive roots. Preserve full EVTX before parsing. Hash copies with SHA-256 and capture source, acquisition parameters, runtime and errors. Parse structured XML, preserving payloads. Provide separate basic clock/time-zone CSVs plus combined HTML and coverage. Report no matches, unavailable sources, access failures, unvalidated schemas and partial traversals distinctly. Never modify evidence, enable channels, change audit policy, adjust clocks, install runtimes, or access production employee records during development.
+
+## Conflicts resolved
+
+* Mobile roadmap places hashing in V0.2 while evidence integrity appears in general scope. Current decision requires preservation, hashing and coverage in V0.1.
+* Earlier advice narrowed investigation temporarily to clock changes. Current scope includes clock and time-zone candidates separately.
+* Mobile event-ID tables imply general recognition for Kernel-General 1/22/24 and EventLog 6013. These are research leads. V0.1 preserves candidates with build-validation status, not claims of a manual time-zone change.
+* PowerShell 2.0-compatible syntax is a Windows 7 portability target, not an instruction to install/enable that obsolete engine on modern Windows. Installed Windows PowerShell is used.
+* Disabled is configuration, not proof that no retained history exists. Export is attempted regardless of enablement.
+* Security 1102 belongs to Microsoft-Windows-Eventlog and uses a separate namespace inside UserData. It must not be filtered under Security-Auditing.
+* 'Comprehensive' cannot imply exhaustive recovery: no VSS, historical registry, application, central collector or external backup enumeration in V0.1. Explicitly supplied EVTX extracted elsewhere can be included.
+
+## Open information and release decisions
+
+Original downloadable AGENTS.md/PROJECT_HANDOFF.md/README.md and ZIP are not present in this workspace and cannot be reconstructed verbatim from their chat descriptions. No later local development review was found. Recover those originals if available and append a reconciliation; do not replace preserved chat exports. Exact deployment builds, Windows 7 service pack/PowerShell/.NET versions, bitness, USB filesystem, expected log sizes and representative bilingual lab EVTX have not been provided. These affect release validation, not initial implementation.
+
+Documented schemas are not proof of behavior on any target machine. Current synthetic tests verify parsing and handling of supplied XML; positive active/export and real EVTX behavior remain lab gates. No production evidence has been accessed. Test clock changes only in disposable VMs with snapshots and independent reference timing.
+
+The revised milestones prioritize Windows records retained on the desktop. Defer Hyper-V for a controlled physical pilot with authorized lab-only evidence. Native compatibility remains open. Deliberate clock and zone tests require disposable VMs. The older snapshot/backup proposal is outside the current work.
+
+=== END FILE PROJECT_HANDOFF.md ===
+
+=== BEGIN FILE README.md ===
+# Lab Desktop Integrity Checker
+
+**V0.5.0-dev** compares Windows records with each desktop's designated local IT account. It reviews software, services, scheduled tasks, security controls, system failures, scoped file audits, devices, accounts, sessions, log integrity, clock and time-zone evidence. Use synthetic or authorized lab-only evidence. The V0.1.2 transfer ZIP predates the guided workflow and these extensions. [Milestones](docs/INTEGRITY_CHECK_PLAN.md) · [Validation](docs/VALIDATION.md)
+
+## Set up the local IT account map
+
+1. Have IT verify the designated local account on each desktop. In a trusted session running as that account, `whoami.exe /user` shows the computer-qualified name and the full Windows security identifier (SID). Verify the current account first. Use the whole SID even when the username and last digits are identical across machines. [Microsoft account identifiers](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/understand-security-identifiers) · [whoami](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/whoami)
+2. Copy [CompanyITAdmins.template.csv](CompanyITAdmins.template.csv) to **CompanyITAdmins.csv** beside the launcher. Enter one verified row per desktop. Save as comma-separated UTF-8. The first column must match the exact computer name recorded in the event XML under `System/Computer`. A saved event can use a fully qualified name. [Windows event computer field](https://learn.microsoft.com/en-us/windows/win32/wes/eventschema-computer-systempropertiestype-element)
+3. Retain the approved map and its SHA-256 separately. Check that digest against the preview. Protect the kit against edits where practical. When a PC is renamed or reimaged, or the local account is recreated, retain the previous map for historical cases. Verify the correct map for the period under investigation.
+
+Example using fictional computers and SIDs
+
+```csv
+Computer,CompanyITAdminSid
+LAB-A,S-1-5-21-11-22-33-1001
+LAB-B.example.test,S-1-5-21-44-55-66-1001
+```
+
+The guided launcher requires the desktop map. Each event uses its own recorded computer, including mixed-machine archives. Names are compared exactly, ignoring case. Short names, DNS suffixes and historical aliases are never guessed. Missing, conflicting or unlisted computer names get a mapping flag. The collector never substitutes the analyst's PC. Both run checkpoints retain the policy mode, entry count and hash. The guide stops if the map changes between preview and collection.
+
+The launcher automatically loads the kit map. With no map beside the launcher, pass `-CompanyITAdminMap <path>` to use a separate file. Direct module callers supply the path explicitly. Reject duplicate computers, repeated local SIDs, wildcards, empty rosters and conflicting configurations. Legacy scripted calls can still use a single `-CompanyITAdminSid` or a kit with only `CompanyITAdmin.sid`. Use the per-desktop map for this lab. A mapped run has no single-account fallback.
+
+The comparator accepts a single conventional local/domain SID of the form `S-1-5-21-A-B-C-RID` with a final value of 1000 or higher. This excludes the built-in Administrator even if renamed (RID 500), well-known services and built-in groups. IT must verify the supplied SID belongs to the intended individual account. Offline syntax checks cannot distinguish a custom group SID from a user SID or confirm who authorized the selection.
+
+| Review class | Meaning |
+|---|---|
+| CompanyIT | Recorded subject SID exactly matches company IT. Check approval for this activity. |
+| OtherAccount | A different account, including a built-in administrator. Check authorization. |
+| SystemOrService | Local System, Local Service or Network Service. Check what initiated the action. |
+| Unknown | Actor missing, ambiguous or unsupported, or evidence failed verification. |
+| NotConfigured | The recorded subject has no usable comparator. Check the event computer and the map. |
+
+Every candidate stays visible. Read `SubjectRole` with `ActorClass`. The subject of a sign-in may be a requesting service, and event 4672 describes a privilege recipient. The affected user, attempted or successful session account, and group member are compared separately in `TargetSidComparison` and `MemberSidComparison`. They cannot supply the initiating subject. Shared credentials, automation and authorization require human review.
+
+## Choose the approved folders
+
+**File review is optional and off until configured.** For each desktop, agree on the specific local folders for readings, methods, calibration, exports or issued reports. Copy [FileReviewPaths.template.csv](FileReviewPaths.template.csv) to **FileReviewPaths.csv** beside the launcher. Use UTF-8 and the exact computer name recorded by Windows. Here are fictional entries.
+
+~~~csv
+Computer,Root
+LAB-A,D:\Lab\Raw
+LAB-A,"D:\Lab\Methods, Approved"
+LAB-B.example.test,C:\Instrument\Results
+~~~
+
+Each row includes the folder itself and descendants on that desktop. The longest matching folder is recorded. Matching ignores letter case and respects folder boundaries. A drive root, relative path, wildcard, UNC name, alternate stream or path containing dot segments is rejected. Brackets are literal. The checker compares recorded names offline. It never opens a lab file, follows its path or reads its contents. Confirm any drive assignments separately.
+
+**A folder selection limits file-event reporting only.** Full preserved logs can contain unrelated information. Use only authorized lab sources and protect every case. The checker leaves existing audit settings alone. Device events and other checks run even without a folder list. Retain the approved CSV separately with its SHA-256 and compare it with the preview. Both case checkpoints record the digest and row count.
+
+If the kit has no folder list, the launcher also accepts `-FileReviewPaths <path>`. Direct module callers supply the CSV path explicitly. The guided launcher checks the previewed digest before collection. The manual example below passes both preview hashes. [File and device review guide](docs/FILE_DEVICE_REVIEW.md)
+
+## Run
+
+Use installed **Windows PowerShell**. Keep [Start-Integrity-Check.cmd](Start-Integrity-Check.cmd), the PowerShell launcher, the verified **CompanyITAdmins.csv** and the entire `src` directory together. The guide offers one approved EVTX or selected full channels, excludes automatic archives, previews the selection and waits for `COLLECT`. Choose a new destination outside the inputs. Local policy must permit the scripts. Use the company's approved deployment process on a blocked PC. Never enable PowerShell 2.0 on modern Windows.
+
+Choose **Security** for service and task changes, firewall rules and audited registry values. **System** adds service installation, updates, restarts, storage and driver issues. **Application** adds Windows Installer and application failures. **Defender Operational** adds detection, action and configuration records. The launcher lists each separately. [Selection and interpretation guide](docs/ACTIVITY_REVIEW.md)
+
+Process creation can produce large reports. Type `PROCESS` when prompted to include Security 4688. Type `SCRIPT` only when authorized to review existing PowerShell 4104 metadata. Enter skips each optional check. Declining script review after selecting PowerShell Operational cancels that collection before export. For manual commands use `-IncludeProcessCreation` or `-IncludeScriptMetadata` on both preview and collection. An explicit PowerShell Operational channel request requires the script switch. Full sources, including selected archives, can contain sensitive history regardless of the reporting choices.
+
+```powershell
+# Preview a single EVTX with the IT-prepared kit.
+$preview = .\Invoke-LabDesktopIntegrityChecker.ps1 -OfflineOnly -ArchiveFile D:\LabEvtx\Security.evtx -OutputDirectory E:\Cases\Case001 -PreviewOnly
+$preview.Sources | Format-List
+$preview.Warnings
+$preview.ITMapSHA256
+$preview.FileScopeSHA256
+
+# After reviewing the sources and both approved digests, collect.
+.\Invoke-LabDesktopIntegrityChecker.ps1 -OfflineOnly -ArchiveFile D:\LabEvtx\Security.evtx -OutputDirectory E:\Cases\Case001 -ExpectedMapSHA256 $preview.ITMapSHA256 -ExpectedFileScopeSHA256 $preview.FileScopeSHA256
+
+# Full channels on an authorized lab-only system
+.\Invoke-LabDesktopIntegrityChecker.ps1 -Channels Security,System -SkipAutomaticArchives -OutputDirectory E:\Cases\Lab001
+
+# Review only these approved saved sources with process creation enabled
+.\Invoke-LabDesktopIntegrityChecker.ps1 -OfflineOnly -ArchiveFile @('D:\LabEvtx\Security.evtx','D:\LabEvtx\System.evtx','D:\LabEvtx\Application.evtx') -IncludeProcessCreation -OutputDirectory E:\Cases\Case002
+
+# All EVTX under two authorized offline roots
+.\Invoke-LabDesktopIntegrityChecker.ps1 -OfflineOnly -ArchiveRoot @('D:\LabA','D:\LabB') -OutputDirectory E:\Cases\Lab002
+```
+
+Direct calls without selections retain the legacy live defaults of Security, System and Microsoft-Windows-Time-Service/Operational. Every selected channel is attempted even if disabled. Automatic discovery can include **other channels' archives** in shared log directories. Use `-SkipAutomaticArchives` to omit this search. `-ArchiveFile` always suppresses automatic discovery and defaults to offline unless channels are explicitly supplied. `-ArchiveRoot` recursively includes every EVTX under each named directory. Use `-OfflineOnly` for archive-only runs. An empty bound file list is rejected.
+
+Preview reads metadata without creating a case or reading event records. It reports known input sizes, destination space, effective script policy and elevation. Live export sizes, actual write access and source readability remain uncertain. A later call discovers directories again. Reserve space for full exports, copies and reports. Some channels require elevation. The collector operates offline without installing software, elevating automatically or changing clocks, logging or auditing.
+
+## Outputs
+
+Open **report.html** for account counts, review reasons, event details and coverage. **review.csv** includes one row per candidate and a separate row per coverage exception. Filter by `ItemType` to reconcile totals. Log clears, full logs, processing errors and audit-policy changes receive priority review even for company IT. Keep a separate working copy for human decisions and notes.
+
+**file-device.csv** brings the scoped file events and device observations together in reader order. Check `Computer`, `EvidenceFile`, `RecordId` and `SubjectRole` before comparing rows. A recognized device, a handle request and a right exercised are different observations. No automatic transfer or misconduct verdict is made.
+
+**activity.csv** lists software, controls and reliability findings. Each row includes an object, supporting detail and recorded outcome where available. The full V0.5 activity and Security 4657 payloads stay in the complete preserved source. Their `PayloadHandling` is `PreservedSourceOnly` and their `PayloadXml` cells are blank. The matched XML files contain only records labeled `MatchedXml`. Always restrict access to the whole case, including reports, which may contain account names, paths, task names and other identifiers.
+
+`evidence/` contains full EVTX copies/exports, matched event XML, and channel configuration where readable. Archive source hashes before/after copying must equal the copy hash. Active exports are point-in-time logical exports, not byte copies of live backing files; no hash equivalence with live EVTX is asserted. File timestamps and ACLs are not forensically cloned. The source can change during collection; hash disagreement is a failed acquisition.
+
+`coverage.csv` and `coverage.clixml` record discovery and per-source outcomes. `events.csv`, `clock.csv`, and `timezone.csv` include provider, ID, version, recorded time, record ID, source, hash, schema and payload handling. `report.html` is self-contained. `run.clixml` records parameters, runtime, host OS version, culture and tool hashes. `manifest-sha256.csv` hashes every other output. Retain its digest separately. CSV presentation values beginning with formula characters are prefixed with an apostrophe. Refer to the preserved source for original values.
+
+| Status | Meaning |
+|---|---|
+| NoSources | Selection or discovery yielded no inputs |
+| Discovered | Directory was listed; count is discovery only |
+| Matches | Complete traversal with recognized, documented-field candidates |
+| NoMatches | Complete traversal found no candidates under current rules; may also be an empty readable source |
+| Unavailable | Source/path not found |
+| AccessFailure | Permission prevented acquisition or reading |
+| ReadFailure | Other acquisition or read failure; inspect Error |
+| UnsupportedSchema | Candidate retained with incomplete or unrecognized fields, or pending version/build validation |
+| Partial | Traversal failed after records were read or an event could not be parsed |
+| IntegrityFailure | Source/copy hash disagreement or acquired evidence changed/disappeared during reading; findings are unverified |
+| SkippedReparsePoint | A redirecting directory was deliberately not traversed; coverage excludes its contents |
+
+The collection manifest includes hidden EVTX copies, including retained files that the native reader could not open. Compare the manifest with a full file listing that includes hidden files.
+
+For the Security audit payloads below, `DocumentedFields` means the supported version and required XML fields passed the implemented checks. A missing, ambiguous or unusable required field flags the candidate as `UnsupportedSchema`. See `PayloadIssue` on retained events. When the checker cannot establish an approved path, the file event stays in the full preserved log and the coverage counters explain the omission. An unsupported record can therefore increment `Unsupported` without incrementing `Matches`. Read `FileReviewStatus` and `FileReviewIssue` alongside the source status.
+
+| Event | Fields checked in this workspace |
+|---|---|
+| Security-Auditing 4616, versions 0 and 1 | Named `EventData` fields for the previous and new timestamps, subject SID, user name, domain and logon ID. Version 1 also includes process ID and name. Both timestamps must be valid dates and times with a zone. Reports retain the original timestamp text, including fractional seconds. |
+| Eventlog 1102, version 0 | The Eventlog namespace under `UserData/LogFileCleared` must contain `SubjectUserSid`, `SubjectUserName`, `SubjectDomainName` and `SubjectLogonId`. The check concerns field presence and structure. Account identity requires separate corroboration. |
+| Security-Auditing 4719, version 0 | Subject, category, subcategory, GUID and raw audit-policy change codes. |
+| Eventlog 1100, 1104, 1105 and 1108, version 0 | Namespaced shutdown, full-log, automatic backup and processing failure payloads. These are context records without supported human actor fields. |
+| Security-Auditing 4720, 4722, 4724, 4725, 4726, 4732, 4733 and 4672, version 0 | Account changes, reset attempts, local group changes and assigned privileges. Check the separate subject, affected account or group, member, privilege list and available audit outcome. |
+| Security-Auditing 4624 versions 0–2, and 4625, 4634, 4647, 4778, 4779, 4800 and 4801 version 0 | Successful or failed sign-ins, logoff, reconnect/disconnect and lock/unlock. Preserve session account and logon type where recorded. Reconnect and disconnect records have no documented account SID for an exact match. |
+| Security-Auditing 4656 and 4663, versions 0 and 1 | Named file or directory, subject, session, process, handle, access mask and available audit outcome. Distinguish a request from rights used. |
+| Security-Auditing 4660 and 4670, version 0 | Unnamed object deletion with a separate possible path from 4663, or a named permission change with old and new descriptors in the XML. |
+| Security-Auditing 6416, versions 0 and 1 | Registering account, class GUID, vendor and compatible IDs, location. Version 1 adds the device instance ID, description and class name. Device recognition is a separate review item even for IT. |
+
+Security 4657 version 0 can identify a subject for a time-zone registry candidate. Its time-zone interpretation still requires build validation. The [V0.5 rules and limits](docs/ACTIVITY_REVIEW.md#what-the-records-support) cover startup settings, approved folder references and the other activity checks.
+
+Coverage includes `AcquisitionStatus`, `IntegrityStatus`, and the post-read evidence hash. Event rows also carry `EvidenceIntegrity`. An acquired file can still be unreadable. A failed export can leave a partial file that is hashed but remains `NotAcquired`/`NotVerified`. `Verified` means the recorded hash comparisons passed; it does not establish authenticity, completeness or atomicity of a live export. Hashing before and after copying cannot rule out every concurrent source modification.
+
+`run-start.clixml` and per-source `*-start.clixml`/`*-end.clixml` checkpoints retain provenance if reporting later fails. A missing final manifest indicates an incomplete run. Write failures terminate collection; they do not return a successful result. Use a dedicated destination with no concurrent writers. Junction/symlink inputs and output ancestors are rejected, while nonredirecting cloud placeholders are allowed. These path checks are not a security boundary against hostile concurrent filesystem changes. PowerShell 2.0 path checks use a small in-process C# helper through built-in Add-Type and Windows APIs, with no external SDK or downloaded dependency; validate compilation on stock Windows 7.
+
+Coverage timestamps are endpoints in reader order. Clock jumps make calendar ordering uncertain. Record IDs are source-local. Copies of the same record in different exports are retained and may count more than once. A lack of matches cannot prove there were no changes.
+
+## Development
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\Run-Tests.ps1
+```
+
+Tests create synthetic data and reports under ignored `test-results/`. They never read active records. See [project reconciliation](PROJECT_HANDOFF.md), [handoff inventory](docs/HANDOFF_INVENTORY.md), [research](docs/RESEARCH.md), and [validation gates](docs/VALIDATION.md).
+
+=== END FILE README.md ===
+
+=== BEGIN FILE Start-Integrity-Check.cmd ===
+@echo off
+setlocal
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -File "%~dp0Invoke-LabDesktopIntegrityChecker.ps1" -Guided
+set "ldicExit=%errorlevel%"
+pause
+exit /b %ldicExit%
+
+=== END FILE Start-Integrity-Check.cmd ===
+
+=== BEGIN FILE Invoke-LabDesktopIntegrityChecker.ps1 ===
+#requires -Version 2.0
+[CmdletBinding(DefaultParameterSetName='Collect')]
+param(
+    [Parameter(Mandatory=$true,ParameterSetName='Collect')][string]$OutputDirectory,
+    [Parameter(ParameterSetName='Collect')][string[]]$ArchiveRoot,
+    [Parameter(ParameterSetName='Collect')][string[]]$Channels,
+    [Parameter(ParameterSetName='Collect')][switch]$OfflineOnly,
+    [Parameter(ParameterSetName='Collect')][string[]]$ArchiveFile,
+    [Parameter(ParameterSetName='Collect')][switch]$SkipAutomaticArchives,
+    [Parameter(ParameterSetName='Collect')][switch]$PreviewOnly,
+    [Parameter(ParameterSetName='Collect')][string]$ExpectedMapSHA256,
+    [Parameter(ParameterSetName='Collect')][string]$ExpectedFileScopeSHA256,
+    [Parameter(Mandatory=$true,ParameterSetName='Guided')][switch]$Guided,
+    [switch]$IncludeProcessCreation,
+    [switch]$IncludeScriptMetadata,
+    [string]$FileReviewPaths,
+    [string]$CompanyITAdminSid,
+    [string]$CompanyITAdminMap
+)
+$ErrorActionPreference = 'Stop'
+$kitRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+Import-Module (Join-Path $kitRoot 'src\LabIntegrity.psm1') -Force
+
+# An IT-prepared kit pins one policy. Never fall back from an unknown
+# desktop to a global SID or allow an operator to replace the kit map.
+$mapFile = Join-Path $kitRoot 'CompanyITAdmins.csv'
+$sidFile = Join-Path $kitRoot 'CompanyITAdmin.sid'
+$hasSidFile = Test-Path -LiteralPath $sidFile -ErrorAction Stop
+if (Test-Path -LiteralPath $mapFile -ErrorAction Stop) {
+    if ($PSBoundParameters.ContainsKey('CompanyITAdminMap')) {
+        throw 'This kit already contains CompanyITAdmins.csv. Remove the alternate map argument.'
+    }
+    $CompanyITAdminMap = $mapFile
+    $PSBoundParameters['CompanyITAdminMap'] = $mapFile
+}
+if ($CompanyITAdminMap -and ($CompanyITAdminSid -or $hasSidFile)) {
+    throw 'Conflicting desktop map and single IT SID. Keep only the desktop map for local accounts.'
+}
+if ($hasSidFile) {
+    $pinnedSid = [IO.File]::ReadAllText($sidFile).Trim()
+    if (!$pinnedSid -or ($CompanyITAdminSid -and $CompanyITAdminSid -cne $pinnedSid)) {
+        throw 'The kit SID is empty or conflicts with the supplied SID. Check CompanyITAdmin.sid.'
+    }
+    $CompanyITAdminSid = $pinnedSid
+    $PSBoundParameters['CompanyITAdminSid'] = $pinnedSid
+}
+$scopeFile = Join-Path $kitRoot 'FileReviewPaths.csv'
+if (Test-Path -LiteralPath $scopeFile -ErrorAction Stop) {
+    if ($PSBoundParameters.ContainsKey('FileReviewPaths')) {
+        throw 'This kit already contains FileReviewPaths.csv. Remove the alternate path list argument.'
+    }
+    $FileReviewPaths = $scopeFile
+    $PSBoundParameters['FileReviewPaths'] = $scopeFile
+}
+if (!$Guided) {
+    Invoke-LabCollection @PSBoundParameters
+    return
+}
+
+Write-Host 'Lab Desktop Integrity Checker | Authorized lab records only'
+if (!$CompanyITAdminMap) {
+    throw 'Guided collection requires CompanyITAdmins.csv. Use the template and verified local IT SIDs.'
+}
+$selection = @{CompanyITAdminMap=$CompanyITAdminMap; SkipAutomaticArchives=$true}
+if ($PSBoundParameters.ContainsKey('FileReviewPaths')) { $selection.FileReviewPaths = $FileReviewPaths }
+Write-Host '1  One approved saved EVTX file'
+Write-Host '2  Selected full channels on this lab-only desktop'
+$mode = Read-Host 'Choose 1 or 2. Press Enter to cancel'
+if ($mode -eq '1') {
+    $selection.OfflineOnly = $true
+    $selection.ArchiveFile = (Read-Host 'Full path of the saved EVTX file').Trim().Trim('"')
+    if (!$selection.ArchiveFile) { return }
+} elseif ($mode -eq '2') {
+    $choices = @{'1'='Security'; '2'='System'; '3'='Microsoft-Windows-Time-Service/Operational'; '4'='Application';
+        '5'='Microsoft-Windows-Windows Defender/Operational'; '6'='Microsoft-Windows-PowerShell/Operational'}
+    Write-Host '1 Security     2 System     3 Time-Service Operational'
+    Write-Host '4 Application  5 Defender Operational   6 PowerShell Operational (requires explicit authorization)'
+    $numbers = Read-Host 'Channel numbers separated by commas'
+    if (!$numbers) { return }
+    $selection.Channels = @()
+    foreach ($number in $numbers.Split(',')) {
+        $channel = $choices[$number.Trim()]
+        if (!$channel) { throw 'Invalid channel selection.' }
+        if ($selection.Channels -notcontains $channel) { $selection.Channels += $channel }
+    }
+} else { return }
+$selection.OutputDirectory = (Read-Host 'Full path of a NEW case folder, for example E:\Cases\Pilot001').Trim().Trim('"')
+if (!$selection.OutputDirectory) { return }
+if (!$IncludeProcessCreation -and ($mode -eq '1' -or $selection.Channels -contains 'Security')) {
+    $IncludeProcessCreation = (Read-Host 'Type PROCESS to review high-volume process creation. Enter skips it') -ceq 'PROCESS'
+}
+if (!$IncludeScriptMetadata -and ($mode -eq '1' -or $selection.Channels -contains $choices['6'])) {
+    $IncludeScriptMetadata = (Read-Host 'Only if authorized, type SCRIPT for script metadata. Full logs may contain script text. Enter skips this check') -ceq 'SCRIPT'
+    if (!$IncludeScriptMetadata -and $mode -eq '2') {
+        Write-Host 'PowerShell export cancelled. Reselect channels without PowerShell to continue.'
+        return
+    }
+}
+$selection.IncludeProcessCreation = [bool]$IncludeProcessCreation
+$selection.IncludeScriptMetadata = [bool]$IncludeScriptMetadata
+$preview = Invoke-LabCollection @selection -PreviewOnly
+$preview | Format-List ITPolicyMode,ITMapEntries,ITMapSHA256,FileScopeEntries,FileScopeSHA256,IncludeProcessCreation,IncludeScriptMetadata,OutputDirectory,FileSystem,AvailableBytes,KnownInputBytes,UnknownSizes,Elevated,ExecutionPolicy,DestinationWriteAccess | Out-Host
+$preview.Sources | Format-List Kind,Source,Path,Enabled,EstimatedBytes,Status,Error | Out-Host
+foreach ($warning in $preview.Warnings) { Write-Warning $warning }
+if ($mode -eq '1' -and $preview.Sources[0].Status -ne 'MetadataOnly') {
+    throw 'Check the saved file path and permissions before continuing.'
+}
+if ((Read-Host 'Type COLLECT to preserve the listed sources and create the review') -cne 'COLLECT') { return }
+$selection.ExpectedMapSHA256 = $preview.ITMapSHA256
+if ($preview.FileScopeSHA256) { $selection.ExpectedFileScopeSHA256 = $preview.FileScopeSHA256 }
+$result = Invoke-LabCollection @selection
+Write-Host ('Review report: ' + (Join-Path $result.OutputDirectory 'report.html'))
+Write-Host ('Events: ' + $result.CandidateEvents + '  Coverage flags: ' + $result.Review.CoverageFlags)
+Write-Host ('Events without a usable desktop mapping: ' + $result.Review.MappingGaps)
+Write-Host ('File candidates: ' + $result.Review.FileCandidates + '  Device candidates: ' + $result.Review.DeviceCandidates)
+Write-Host ('Software, control and reliability candidates: ' + $result.Review.ActivityCandidates)
+$result.Coverage | Format-List Source,Status,Records,Matches,FileReviewStatus,FileReviewIssue,ProcessCreationSkipped,ScriptMetadataSkipped,Error | Out-Host
+
+=== END FILE Invoke-LabDesktopIntegrityChecker.ps1 ===
+
+=== BEGIN FILE src/LabIntegrity.psm1 ===
+#requires -Version 2.0
+# Runtime deliberately avoids PowerShell 3+ syntax and external modules.
+Set-StrictMode -Version 2
+$ErrorActionPreference = 'Stop'
+$script:CollectorVersion = '0.5.0-dev'
+$script:ActorPolicy = 'Compare supported subject SIDs. Keep session and affected accounts separate. Human review required.'
+
+$script:ModuleDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
+. (Join-Path $script:ModuleDirectory 'SourceSelection.ps1')
+. (Join-Path $script:ModuleDirectory 'AuditEvents.ps1')
+. (Join-Path $script:ModuleDirectory 'Review.ps1')
+. (Join-Path $script:ModuleDirectory 'DesktopPolicy.ps1')
+. (Join-Path $script:ModuleDirectory 'AccountEvents.ps1')
+. (Join-Path $script:ModuleDirectory 'SessionEvents.ps1')
+. (Join-Path $script:ModuleDirectory 'FileScope.ps1')
+. (Join-Path $script:ModuleDirectory 'FileEvents.ps1')
+. (Join-Path $script:ModuleDirectory 'DeviceEvents.ps1')
+. (Join-Path $script:ModuleDirectory 'FileReview.ps1')
+. (Join-Path $script:ModuleDirectory 'AutomationEvents.ps1')
+. (Join-Path $script:ModuleDirectory 'SoftwareEvents.ps1')
+. (Join-Path $script:ModuleDirectory 'ControlEvents.ps1')
+. (Join-Path $script:ModuleDirectory 'ReliabilityEvents.ps1')
+
+function New-Row($Values) { New-Object PSObject -Property $Values }
+function Test-RedirectingLink($Path) {
+    if (([IO.File]::GetAttributes($Path) -band [IO.FileAttributes]::ReparsePoint) -eq 0) { return $false }
+    # Cloud placeholders also have ReparsePoint: reject only name-surrogate tags.
+    if (-not ('LabIntegrity.NativePath' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+namespace LabIntegrity {
+ public static class NativePath {
+  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+  public struct FindData {
+   public uint Attributes;
+   public System.Runtime.InteropServices.ComTypes.FILETIME Creation, Access, Write;
+   public uint SizeHigh, SizeLow, Reserved0, Reserved1;
+   [MarshalAs(UnmanagedType.ByValTStr, SizeConst=260)] public string Name;
+   [MarshalAs(UnmanagedType.ByValTStr, SizeConst=14)] public string Alternate;
+  }
+  [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+  static extern IntPtr FindFirstFile(string path, out FindData data);
+  [DllImport("kernel32.dll")] static extern bool FindClose(IntPtr handle);
+  public static bool Redirects(string path) {
+   FindData data;
+   IntPtr handle=FindFirstFile(path, out data);
+   if (handle==new IntPtr(-1)) throw new Win32Exception(Marshal.GetLastWin32Error());
+   try { return (data.Reserved0 & 0x20000000U)!=0; }
+   finally { FindClose(handle); }
+  }
+ }
+}
+'@ -ErrorAction Stop
+    }
+    [LabIntegrity.NativePath]::Redirects($Path.TrimEnd('\'))
+}
+function Assert-NoRedirectingAncestors($Path) {
+    $current = $Path
+    while ($current) {
+        if (Test-Path -LiteralPath $current) {
+            if (Test-RedirectingLink $current) { throw ('Redirecting reparse path is not allowed: '+$current) }
+        }
+        $current = Split-Path -Path $current -Parent
+    }
+}
+function Get-Sha256($Path) {
+    $stream = [IO.File]::OpenRead($Path)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { ([BitConverter]::ToString($sha.ComputeHash($stream))).Replace('-','').ToLowerInvariant() }
+    finally { $stream.Close(); $sha.Clear() }
+}
+# Record all code contributing to the run, including separately loaded helpers.
+$script:ToolSHA256 = @{}
+foreach ($file in @('LabIntegrity.psm1','SourceSelection.ps1','AuditEvents.ps1','Review.ps1','DesktopPolicy.ps1','AccountEvents.ps1','SessionEvents.ps1',
+        'FileScope.ps1','FileEvents.ps1','DeviceEvents.ps1','FileReview.ps1',
+        'AutomationEvents.ps1','SoftwareEvents.ps1','ControlEvents.ps1','ReliabilityEvents.ps1')) {
+    $script:ToolSHA256[$file] = Get-Sha256 (Join-Path $script:ModuleDirectory $file)
+}
+$launcher = Join-Path (Split-Path -Parent $script:ModuleDirectory) 'Invoke-LabDesktopIntegrityChecker.ps1'
+if ([IO.File]::Exists($launcher)) {
+    $script:ToolSHA256['Invoke-LabDesktopIntegrityChecker.ps1'] = Get-Sha256 $launcher
+}
+function Get-FullFileSystemPath($Path) {
+    $provider = $null; $drive = $null
+    $full = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path,[ref]$provider,[ref]$drive)
+    if ($provider.Name -ne 'FileSystem') { throw 'Only filesystem paths are supported' }
+    [IO.Path]::GetFullPath($full)
+}
+function Write-Provenance($Value,$Path) {
+    # Reserve the exact literal file first: legacy -Path resolves escaped existing paths.
+    $reservation = New-Object IO.FileStream($Path,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+    $reservation.Close()
+    $Value | Export-Clixml -Path ([Management.Automation.WildcardPattern]::Escape($Path)) -Depth 8 -ErrorAction Stop
+}
+function Get-ChannelConfiguration($Channel) { New-Object System.Diagnostics.Eventing.Reader.EventLogConfiguration($Channel) }
+function Get-DefaultArchiveRoot { Join-Path $env:SystemRoot 'System32\winevt\Logs' }
+function Export-ChannelEvidence($Channel,$Destination) {
+    $session = New-Object System.Diagnostics.Eventing.Reader.EventLogSession
+    try { $session.ExportLog($Channel,[System.Diagnostics.Eventing.Reader.PathType]::LogName,'*',$Destination) } finally { $session.Dispose() }
+}
+function New-EvidenceReader($Path) {
+    $query = New-Object System.Diagnostics.Eventing.Reader.EventLogQuery($Path,[System.Diagnostics.Eventing.Reader.PathType]::FilePath,'*')
+    New-Object System.Diagnostics.Eventing.Reader.EventLogReader($query)
+}
+function Read-SafeXml($Text) {
+    $settings = New-Object Xml.XmlReaderSettings
+    $settings.ProhibitDtd = $true
+    $settings.XmlResolver = $null
+    $sr = New-Object IO.StringReader($Text)
+    $reader = [Xml.XmlReader]::Create($sr,$settings)
+    try { $doc = New-Object Xml.XmlDocument; $doc.XmlResolver = $null; $doc.Load($reader); return ,$doc }
+    finally { $reader.Close(); $sr.Dispose() }
+}
+function Test-AuditTime([string]$Value) {
+    # XmlConvert also accepts bare dates and times. Require a timestamp with a zone.
+    if ($Value -cnotmatch '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$') { return $false }
+    try {
+        [void][Xml.XmlConvert]::ToDateTimeOffset($Value)
+        return $true
+    } catch [FormatException] {
+        return $false
+    } catch [ArgumentException] {
+        # A well-shaped offset can still exceed the DateTimeOffset range.
+        return $false
+    }
+}
+function Get-AuditKeywordOutcome($System,$Ns) {
+    $keywords = $System.SelectNodes('e:Keywords',$Ns)
+    if (!$keywords.Count) { return 'Missing' }
+    if ($keywords.Count -ne 1 -or $keywords[0].SelectSingleNode('*') -or
+        $keywords[0].InnerText -notmatch '\A0x[0-9a-f]{1,16}\z') { return 'Invalid' }
+    $bits = [Convert]::ToInt64($keywords[0].InnerText.Substring(2),16)
+    $success = $bits -band [long][System.Diagnostics.Eventing.Reader.StandardEventKeywords]::AuditSuccess
+    $failure = $bits -band [long][System.Diagnostics.Eventing.Reader.StandardEventKeywords]::AuditFailure
+    if ($success -and $failure) { return 'Invalid' }
+    if ($success) { return 'Success' }
+    if ($failure) { return 'Failure' }
+    return 'Unknown'
+}
+
+function Convert-EventXml($Text,[bool]$CheckOrder=$true,$ReviewOptions=$null) {
+    $doc = Read-SafeXml $Text
+    $ns = New-Object Xml.XmlNamespaceManager($doc.NameTable)
+    $ns.AddNamespace('e','http://schemas.microsoft.com/win/2004/08/events/event')
+    $s = $doc.SelectSingleNode('/e:Event/e:System',$ns)
+    if ($null -eq $s) { throw 'Unsupported event envelope' }
+    $providerNode = $s.SelectSingleNode('e:Provider',$ns)
+    $idNode = $s.SelectSingleNode('e:EventID',$ns)
+    if ($null -eq $providerNode -or $null -eq $idNode) { throw 'Missing provider or EventID' }
+    $provider = $providerNode.GetAttribute('Name'); $id = $idNode.InnerText
+    $channelName = ''
+    $channelNode = $s.SelectSingleNode('e:Channel',$ns)
+    if ($channelNode) { $channelName = $channelNode.InnerText }
+    $recordComputer = ''
+    $computerNodes = $doc.SelectNodes('/e:Event/e:System/e:Computer',$ns)
+    if ($computerNodes.Count -eq 1 -and !$computerNodes[0].SelectSingleNode('*')) {
+        $recordComputer = $computerNodes[0].InnerText
+    }
+    $activity = $null
+    $recordId = ''
+    $recordTime = ''
+    $idValue = $s.SelectSingleNode('e:EventRecordID',$ns)
+    if ($idValue) { $recordId = $idValue.InnerText }
+    $timeValue = $s.SelectSingleNode('e:TimeCreated',$ns)
+    if ($timeValue) { $recordTime = $timeValue.GetAttribute('SystemTime') }
+    $skipped = ''
+    $folderScope = $null
+    if ($null -ne $ReviewOptions) {
+        $folderScope = $ReviewOptions.Scope
+        if ($provider -ceq 'Microsoft-Windows-Security-Auditing' -and $channelName -ceq 'Security' -and
+            $id -eq '4688' -and !$ReviewOptions.IncludeProcessCreation) { $skipped = 'ProcessCreation' }
+        if ($provider -ceq 'Microsoft-Windows-PowerShell' -and $channelName -ceq 'Microsoft-Windows-PowerShell/Operational' -and
+            $id -eq '4104' -and !$ReviewOptions.IncludeScriptMetadata) { $skipped = 'ScriptMetadata' }
+    }
+    $ns.AddNamespace('c','http://manifests.microsoft.com/win/2004/08/windows/eventlog')
+    $isSecurityAudit = $provider -eq 'Microsoft-Windows-Security-Auditing'
+    $isClockAudit = $isSecurityAudit -and $id -eq '4616'
+    $isRegistryAudit = $isSecurityAudit -and $id -eq '4657'
+    $accountEvent = $isSecurityAudit -and @('4720','4722','4724','4725','4726','4732','4733','4672') -contains $id
+    $sessionEvent = $isSecurityAudit -and @('4624','4625','4634','4647','4778','4779','4800','4801') -contains $id
+    $fileEvent = $isSecurityAudit -and @('4656','4663','4660','4670') -contains $id
+    $deviceEvent = $isSecurityAudit -and $id -eq '6416'
+    $isClearAudit = $provider -eq 'Microsoft-Windows-Eventlog' -and $id -eq '1102'
+    $eventDataPath = '/e:Event/e:EventData'
+    $clearancePath = '/e:Event/e:UserData/c:LogFileCleared'
+    $fieldPath = "$eventDataPath/e:Data | $clearancePath/c:*"
+    if ($isSecurityAudit) { $payloadPath = $eventDataPath; $fieldPath = "$payloadPath/e:Data" }
+    if ($isClearAudit) { $payloadPath = $clearancePath; $fieldPath = "$payloadPath/c:*" }
+    $fields = New-Object Collections.Hashtable ([StringComparer]::Ordinal)
+    $ambiguousFields = $false
+    $timeZonePathSeen = $false
+    $startupSeen = $false
+    $dataNodes = $null
+    if (!$skipped) { $dataNodes = $doc.SelectNodes($fieldPath,$ns) }
+    foreach ($n in $dataNodes) {
+        $name = $n.LocalName
+        if ($n.NamespaceURI -ceq $s.NamespaceURI) { $name = $n.GetAttribute('Name') }
+        if (-not $name) { continue }
+        if ($isRegistryAudit -and $name -ceq 'ObjectName') {
+            if ($n.InnerText -match '\\Control\\TimeZoneInformation(?:\\|$)') { $timeZonePathSeen = $true }
+            if ($n.InnerText -match $script:StartupKeyPattern) { $startupSeen = $true }
+        }
+        if ($fields.ContainsKey($name)) {
+            $ambiguousFields = $true
+            $fields[$name] = $null
+        } elseif ($n.SelectSingleNode('*')) {
+            # Nested markup cannot supply a scalar field by concatenating its descendants.
+            $fields[$name] = $null
+        } else {
+            $fields[$name] = $n.InnerText
+        }
+    }
+    $version = ''; $v = $s.SelectSingleNode('e:Version',$ns); if ($v) { $version = $v.InnerText }
+    $category = 'Unrelated'; $schema = 'NotApplicable'; $old = ''; $new = ''
+    $requiredFields = @()
+    $summary = ''
+    $subjectPath = ''
+    $auditEvent = $null
+    $issues = @()
+    $securityRule = $accountEvent -or $sessionEvent -or $fileEvent -or $deviceEvent
+    if ($securityRule) {
+        $eventChannel = $s.SelectSingleNode('e:Channel',$ns)
+        if ($null -eq $eventChannel -or $eventChannel.InnerText -ceq 'Security') {
+            if ($accountEvent) {
+                $identityEvent = Get-AccountEvent $id $version $fields $s $ns
+            } elseif ($fileEvent) {
+                $identityEvent = Get-FileAuditEvent $id $version $fields $s $ns
+            } elseif ($deviceEvent) {
+                $identityEvent = Get-DeviceEvent $id $version $fields $s $ns
+            } else {
+                $identityEvent = Get-SessionEvent $id $version $fields $s $ns
+                $subjectPath = $identityEvent.SubjectPath
+            }
+            if (!$sessionEvent -and $identityEvent.Schema -eq 'DocumentedFields') { $subjectPath = 'EventData' }
+            $category = $identityEvent.Category
+            $summary = $identityEvent.Summary
+            $schema = $identityEvent.Schema
+            if ($identityEvent.PayloadIssue) { $issues += $identityEvent.PayloadIssue }
+        }
+    } elseif ($isClockAudit) {
+        $category = 'Clock'; $schema = 'UnsupportedSchema'
+        $summary = 'System clock change'
+        if (@('0','1') -contains $version) {
+            $subjectPath = 'EventData'
+            $requiredFields = @('PreviousTime','NewTime','SubjectUserSid','SubjectUserName','SubjectDomainName','SubjectLogonId')
+            if ($version -eq '1') { $requiredFields += @('ProcessId','ProcessName') }
+            $old = [string]$fields['PreviousTime']
+            $new = [string]$fields['NewTime']
+        }
+    } elseif ($provider -eq 'Microsoft-Windows-Kernel-General' -and $id -eq '1') {
+        $category = 'ClockCandidate'; $schema = 'BuildValidationRequired'
+        $summary = 'Kernel clock change candidate'
+        if ($fields.ContainsKey('OldTime')) { $old = $fields['OldTime'] }; if ($fields.ContainsKey('NewTime')) { $new = $fields['NewTime'] }
+    } elseif ($provider -eq 'Microsoft-Windows-Kernel-General' -and @('22','24') -contains $id) {
+        $category = 'TimeZoneCandidate'; $schema = 'BuildValidationRequired'
+        $summary = 'Time-zone update candidate'
+    } elseif ($provider -eq 'Microsoft-Windows-Eventlog' -and @('1102','104') -contains $id) {
+        $category = 'LogIntegrity'; $schema = 'BuildValidationRequired'
+        $summary = 'Event log clear candidate'
+        if ($isClearAudit) {
+            $summary = 'Security audit log cleared'
+            $schema = 'UnsupportedSchema'
+            if ($version -eq '0') {
+                $subjectPath = 'UserData/LogFileCleared'
+                $requiredFields = @('SubjectUserSid','SubjectUserName','SubjectDomainName','SubjectLogonId')
+            }
+        }
+    } elseif ($provider -eq 'Microsoft-Windows-Time-Service') {
+        $category = 'TimeServiceContext'; $schema = 'BuildValidationRequired'
+        $summary = 'Windows time service activity'
+    } elseif ($provider -eq 'EventLog' -and $id -eq '6013') {
+        $category = 'TimeZoneContext'; $schema = 'BuildValidationRequired'
+        $summary = 'System uptime and time-zone context'
+    } elseif ($timeZonePathSeen) {
+        $category = 'TimeZoneRegistryCandidate'; $schema = 'BuildValidationRequired'
+        $summary = 'Time-zone registry value change candidate'
+        if ($version -eq '0') {
+            $subjectPath = 'EventData'
+            $requiredFields = @('ObjectName','SubjectUserSid','SubjectUserName','SubjectDomainName','SubjectLogonId')
+        }
+    } elseif (@('4719','1100','1104','1105','1108') -contains $id) {
+        $auditEvent = Get-AuditIntegrityEvent $provider $id $version $doc $ns
+        if ($null -ne $auditEvent) {
+            $category = $auditEvent.Category
+            $summary = $auditEvent.Summary
+            $schema = $auditEvent.Schema
+            if ($auditEvent.PayloadIssue) { $issues += $auditEvent.PayloadIssue }
+            if ($category -eq 'AuditPolicy' -and $schema -eq 'DocumentedFields') { $subjectPath = 'EventData' }
+        }
+    } elseif (!$skipped -and $script:ActivityIds.ContainsKey($id)) {
+        if (@('4688','4697','4698','4699','4700','4701','4702') -contains $id) {
+            if ($provider -ceq 'Microsoft-Windows-Security-Auditing' -and $channelName -ceq 'Security') {
+                $activity = Get-AutomationEvent $id $version $fields $s $ns
+            }
+        } elseif (@('4946','4947','4948','1116','1117','5007') -contains $id) {
+            $activity = Get-ControlEvent $id $version $fields $s $ns $provider $channelName
+        } elseif (@('7045','1033','1034','1035','11707','11708','11724','19','20','4104','4657') -contains $id) {
+            $activity = Get-SoftwareEvent $id $version $fields $s $ns $provider $channelName $folderScope $recordComputer $startupSeen
+        } else {
+            $activity = Get-ReliabilityEvent $id $version $fields $s $ns $provider $channelName
+        }
+        if ($null -ne $activity) {
+            $category = $activity.Category
+            $schema = $activity.Schema
+            $summary = $activity.Summary
+            $subjectPath = $activity.SubjectPath
+            if ($activity.PayloadIssue) { $issues += $activity.PayloadIssue }
+            if ($s.SelectNodes('e:EventRecordID',$ns).Count -ne 1 -or $s.SelectSingleNode('e:EventRecordID/*',$ns) -or
+                $recordId -cnotmatch '\A[0-9]{1,20}\z' -or $null -eq ($recordId -as [uint64])) {
+                $recordId = ''
+                $schema = 'UnsupportedSchema'
+                $issues += 'Missing, invalid or ambiguous record ID'
+            }
+            if ($s.SelectNodes('e:TimeCreated',$ns).Count -ne 1 -or $s.SelectSingleNode('e:TimeCreated/*',$ns) -or
+                !(Test-AuditTime $recordTime)) {
+                $recordTime = ''
+                $schema = 'UnsupportedSchema'
+                $issues += 'Missing, invalid or ambiguous recorded time'
+            }
+            if ($doc.SelectNodes('/e:Event/e:System',$ns).Count -ne 1 -or
+                $doc.SelectNodes('/e:Event/e:EventData',$ns).Count -ne 1 -or
+                $doc.SelectSingleNode('/e:Event/e:UserData | /e:Event/e:EventData/e:Data/*',$ns) -or
+                $s.SelectSingleNode('e:Channel/* | e:Provider/* | e:EventID/* | e:Version/*',$ns) -or
+                $s.SelectNodes('e:Channel',$ns).Count -ne 1 -or $s.SelectNodes('e:Provider',$ns).Count -ne 1 -or
+                $s.SelectNodes('e:EventID',$ns).Count -ne 1 -or $s.SelectNodes('e:Version',$ns).Count -ne 1) {
+                $schema = 'UnsupportedSchema'
+                $issues += 'Unexpected or ambiguous activity envelope'
+            }
+        }
+    }
+    if ($requiredFields.Count) {
+        if ($doc.SelectNodes($payloadPath,$ns).Count -ne 1) {
+            $issues += "Expected one $payloadPath element"
+        }
+        foreach ($name in $requiredFields) {
+            $value = ([string]$fields[$name]).Trim()
+            if (-not $value) {
+                $issues += "Missing or unusable $name"
+            } elseif (@('PreviousTime','NewTime') -contains $name -and -not (Test-AuditTime $value)) {
+                $issues += "Invalid timestamp in $name"
+            }
+        }
+        if ($issues.Count) { $schema = 'UnsupportedSchema' }
+        elseif (!$isRegistryAudit) { $schema = 'DocumentedFields' }
+    }
+    if ($ambiguousFields -and $category -ne 'Unrelated' -and $null -eq $auditEvent) {
+        $schema = 'UnsupportedSchema'; $old = ''; $new = ''
+        $issues += 'Duplicate payload field'
+    }
+    $values = @{Provider=$provider;EventId=$id;Version=$version;Category=$category;Schema=$schema;PayloadIssue=($issues -join '. ');PreviousTime=$old;NewTime=$new;RecordId='';RecordedTime='';Channel=$channelName;Computer=$recordComputer;SubjectUserName='';PayloadXml='';PayloadHandling='';SkippedRule=$skipped}
+    if ($null -ne $activity -or $isRegistryAudit) {
+        $values.PayloadHandling = 'PreservedSourceOnly'
+    } elseif ($category -ne 'Unrelated') {
+        $values.PayloadXml = $doc.DocumentElement.OuterXml
+        $values.PayloadHandling = 'MatchedXml'
+    }
+    if ($null -ne $activity) {
+        if ($schema -eq 'UnsupportedSchema') {
+            $subjectPath = ''
+            $summary = 'Unverified ' + $category + ' event ' + $id
+            $values.ActivityObject = ''
+            $values.ActivityDetail = ''
+            $values.ActivityOutcome = ''
+        } else {
+            $values.ActivityObject = $activity.ActivityObject
+            $values.ActivityDetail = $activity.ActivityDetail
+            $values.ActivityOutcome = $activity.ActivityOutcome
+        }
+    }
+    $values.RecordId = $recordId
+    $values.RecordedTime = $recordTime
+    $values.Summary = $summary
+    $values.SubjectPath = $subjectPath
+    foreach ($key in @('SubjectUserName','SubjectUserSid','SubjectDomainName','SubjectLogonId')) {
+        $values[$key] = ''
+        if ($null -ne $auditEvent) {
+            $values[$key] = [string]$auditEvent.$key
+        } elseif ($subjectPath) {
+            $values[$key] = [string]$fields[$key]
+        }
+    }
+    if ($null -eq $activity -and ($subjectPath -or $securityRule) -and $category -ne 'Unrelated' -and
+        ($values.Channel -cne 'Security' -or $doc.SelectNodes('/e:Event/e:System',$ns).Count -ne 1 -or
+        $doc.SelectNodes('/e:Event/e:EventData | /e:Event/e:UserData',$ns).Count -ne 1 -or
+        $s.SelectSingleNode('e:Channel/* | e:Provider/* | e:EventID/* | e:Version/*',$ns) -or
+        $s.SelectNodes('e:Channel',$ns).Count -ne 1 -or $s.SelectNodes('e:Provider',$ns).Count -ne 1 -or
+        $s.SelectNodes('e:EventID',$ns).Count -ne 1 -or $s.SelectNodes('e:Version',$ns).Count -ne 1)) {
+        $values.Schema = 'UnsupportedSchema'
+        $values.PayloadIssue = ($issues + 'Unexpected or ambiguous Security event envelope') -join '. '
+    }
+    if ($category -ne 'Unrelated') { Set-IdentityDetails $values $fields }
+    if ($category -eq 'DeviceRecognition') { Set-DeviceDetails $values $fields }
+    if ($category -eq 'FileAudit') {
+        Set-FileAuditDetails $values $fields $identityEvent
+        # Never infer a path via an ambiguous envelope or conflicting payload.
+        if ($doc.SelectNodes('/e:Event/e:System',$ns).Count -ne 1 -or
+            $doc.SelectNodes('/e:Event/e:EventData | /e:Event/e:UserData',$ns).Count -ne 1) {
+            $values.ObjectName = ''
+        }
+    }
+    # Intervening records also need an unambiguous position. Do this extra
+    # work only for object audits and while evaluating a possible deletion.
+    if ($CheckOrder -or $category -eq 'FileAudit') {
+        $values.OrderUnambiguous = ($doc.SelectNodes('/e:Event/e:System',$ns).Count -eq 1 -and
+            $s.SelectNodes('e:TimeCreated',$ns).Count -eq 1 -and $s.SelectNodes('e:EventRecordID',$ns).Count -eq 1 -and
+            $s.SelectNodes('e:Channel',$ns).Count -eq 1 -and $s.SelectNodes('e:EventID',$ns).Count -eq 1 -and
+            $s.SelectNodes('e:Provider',$ns).Count -eq 1 -and $id -cmatch '\A[0-9]+\z' -and
+            !$s.SelectSingleNode('e:EventRecordID/* | e:TimeCreated/* | e:EventID/* | e:Channel/* | e:Provider/*',$ns))
+    }
+    New-Row $values
+}
+function Get-FailureStatus($ErrorRecord) {
+    $ex = $ErrorRecord.Exception
+    while ($ex) {
+        if ($ex -is [UnauthorizedAccessException] -or $ex -is [Security.SecurityException]) { return 'AccessFailure' }
+        if ($ex -is [IO.FileNotFoundException] -or $ex -is [IO.DirectoryNotFoundException]) { return 'Unavailable' }
+        if ($ex -is [System.Management.Automation.ItemNotFoundException] -or $ex -is [System.Management.Automation.DriveNotFoundException]) { return 'Unavailable' }
+        if ($ex -is [System.Diagnostics.Eventing.Reader.EventLogNotFoundException]) { return 'Unavailable' }
+        if ($ex -is [ComponentModel.Win32Exception] -and $ex.NativeErrorCode -eq 5) { return 'AccessFailure' }
+        # Exception.HResult is not a public getter on .NET 3.5.
+        $code = [Runtime.InteropServices.Marshal]::GetHRForException($ex) -band 65535
+        if ($code -eq 5) { return 'AccessFailure' }
+        $ex = $ex.InnerException
+    }
+    return 'ReadFailure'
+}
+function Write-TableCsv($Rows,$Path,$Columns) {
+    # Write one quoted row at a time instead of duplicating every PSObject
+    # and keeping the entire CSV in memory. Never evaluate field contents.
+    $stream = New-Object IO.FileStream($Path,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+    $writer = $null
+    try {
+        $writer = New-Object IO.StreamWriter($stream,(New-Object Text.UTF8Encoding($true)))
+        $writer.WriteLine('"' + ($Columns -join '","') + '"')
+        $cells = New-Object 'string[]' $Columns.Count
+        foreach ($row in $Rows) {
+            $properties = $row.PSObject.Properties
+            for ($i=0; $i -lt $Columns.Count; $i++) {
+                $item = $properties[$Columns[$i]]
+                $value = ''
+                if ($item) { $value = [string]$item.Value }
+                if ($value -match '^\s*[=+@-]') { $value = "'" + $value }
+                $cells[$i] = $value.Replace('"','""')
+            }
+            $writer.WriteLine('"' + ($cells -join '","') + '"')
+        }
+    } finally { if ($writer) { $writer.Close() } else { $stream.Close() } }
+}
+function Invoke-LabCollection {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory=$true)][string]$OutputDirectory,
+        [string[]]$ArchiveRoot=@(),
+        [string[]]$Channels=@('Security','System','Microsoft-Windows-Time-Service/Operational'),
+        [switch]$OfflineOnly,
+        [string[]]$XmlFixture=@(),
+        [string[]]$ArchiveFile=@(),
+        [switch]$SkipAutomaticArchives,
+        [switch]$PreviewOnly,
+        [switch]$IncludeProcessCreation,
+        [switch]$IncludeScriptMetadata,
+        [string]$CompanyITAdminSid,
+        [string]$CompanyITAdminMap,
+        [string]$ExpectedMapSHA256,
+        [string]$FileReviewPaths,
+        [string]$ExpectedFileScopeSHA256
+    )
+    $ErrorActionPreference = 'Stop'
+    Assert-CompanyITAdminSid $CompanyITAdminSid
+    $desktopPolicy = $null
+    $policyMode = 'NotConfigured'
+    $mapHash = ''
+    $mapCount = 0
+    if ($CompanyITAdminSid) { $policyMode = 'SingleAccount' }
+    if ($PSBoundParameters.ContainsKey('CompanyITAdminMap')) {
+        if ($CompanyITAdminSid -or !$CompanyITAdminMap.Trim()) {
+            throw 'Supply a desktop IT map or one company IT SID. They cannot be combined.'
+        }
+        $desktopPolicy = Read-DesktopPolicy $CompanyITAdminMap $ExpectedMapSHA256
+        $policyMode = 'PerDesktop'
+        $mapHash = $desktopPolicy.SHA256
+        $mapCount = $desktopPolicy.ByComputer.Count
+    } elseif ($ExpectedMapSHA256) { throw 'An expected map digest requires an IT map.' }
+    $scope = $null
+    $scopeHash = ''
+    $scopeCount = 0
+    if ($PSBoundParameters.ContainsKey('FileReviewPaths')) {
+        if (!$FileReviewPaths.Trim()) { throw 'FileReviewPaths requires an approved path list.' }
+        $scope = Read-FileScope $FileReviewPaths $ExpectedFileScopeSHA256
+        $scopeHash = $scope.SHA256
+        $scopeCount = $scope.Count
+    } elseif ($ExpectedFileScopeSHA256) { throw 'An expected file scope digest requires a file path list.' }
+    $reviewOptions = @{Scope=$scope;IncludeProcessCreation=[bool]$IncludeProcessCreation;IncludeScriptMetadata=[bool]$IncludeScriptMetadata}
+    # Selecting individual files alone must not add live logs or sibling archives.
+    if ($PSBoundParameters.ContainsKey('ArchiveFile')) {
+        if (!$ArchiveFile) { throw 'ArchiveFile requires at least one EVTX file.' }
+        if (!$PSBoundParameters.ContainsKey('Channels')) { $OfflineOnly = $true }
+        $SkipAutomaticArchives = $true
+    }
+    if ($PSBoundParameters.ContainsKey('ArchiveRoot') -and !$ArchiveRoot) { throw 'ArchiveRoot requires at least one directory.' }
+    if (!$Channels -or $OfflineOnly) {
+        $OfflineOnly = $true
+        $Channels = @()
+    }
+    foreach ($channel in $Channels) {
+        if (!$channel.Trim()) { throw 'Channel names must contain text.' }
+        if ($channel.Trim() -eq 'Microsoft-Windows-PowerShell/Operational' -and !$IncludeScriptMetadata) {
+            throw 'PowerShell Operational needs explicit -IncludeScriptMetadata authorization. Its full export can contain sensitive script text.'
+        }
+    }
+    $out = (Get-FullFileSystemPath $OutputDirectory).TrimEnd('\')
+    $ArchiveRoot = @($ArchiveRoot | ForEach-Object {
+        if (-not ([string]$_).Trim()) { throw 'ArchiveRoot must name a directory.' }
+        Get-FullFileSystemPath $_
+    })
+    $ArchiveFile = @($ArchiveFile | ForEach-Object {
+        $filePath = Get-FullFileSystemPath $_
+        $relativePath = $filePath.Substring([IO.Path]::GetPathRoot($filePath).Length)
+        if ([IO.Path]::GetExtension($filePath) -ne '.evtx' -or $relativePath -match '[:*?]') {
+            throw 'ArchiveFile requires a literal EVTX file path.'
+        }
+        $filePath
+    })
+    $XmlFixture = @($XmlFixture | ForEach-Object { Get-FullFileSystemPath $_ })
+    Assert-NoRedirectingAncestors $out
+    if (Test-Path -LiteralPath $out) { throw 'Output directory must not already exist' }
+    # Reject overlapping inputs before creating output; no output may become evidence.
+    foreach ($root in @($ArchiveRoot)+@($ArchiveFile)+@($XmlFixture)) {
+        Assert-NoRedirectingAncestors $root
+        $full = $root.TrimEnd('\')
+        if ($out -eq $full -or $out.StartsWith($full+'\',[StringComparison]::OrdinalIgnoreCase) -or $full.StartsWith($out.TrimEnd('\')+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Input and output paths must not overlap' }
+    }
+    $automaticArchives = -not ($OfflineOnly -or $SkipAutomaticArchives)
+    $started = [DateTime]::UtcNow.ToString('o')
+    $evidence = Join-Path $out 'evidence'
+    if (-not $PreviewOnly) {
+        $null = New-Item -ItemType Directory -Path $out -ErrorAction Stop
+        $null = New-Item -ItemType Directory -Path $evidence
+        $startRecord = New-Row @{
+            Tool='Lab Desktop Integrity Checker'; Version=$script:CollectorVersion
+            ModuleSHA256=(Get-Sha256 $MyInvocation.MyCommand.Module.Path)
+            ToolSHA256=$script:ToolSHA256; ActorPolicy=$script:ActorPolicy
+            ITPolicyMode=$policyMode; ITMapSHA256=$mapHash; ITMapEntries=$mapCount
+            FileScopeSHA256=$scopeHash; FileScopeEntries=$scopeCount
+            IncludeProcessCreation=[bool]$IncludeProcessCreation; IncludeScriptMetadata=[bool]$IncludeScriptMetadata
+            State='Started'; StartedUtc=$started; OS=[Environment]::OSVersion.VersionString
+            PowerShell=$PSVersionTable.PSVersion.ToString(); OutputDirectory=$out
+            ArchiveRoots=$ArchiveRoot; ArchiveFiles=$ArchiveFile; Channels=$Channels
+            OfflineOnly=[bool]$OfflineOnly; SkipAutomaticArchives=[bool]$SkipAutomaticArchives
+            SyntheticXml=$XmlFixture; CompanyITAdminSid=$CompanyITAdminSid
+        }
+        Write-Provenance $startRecord (Join-Path $out 'run-start.clixml')
+    }
+    $coverage = New-Object Collections.ArrayList; $sources = New-Object Collections.ArrayList
+    $seen = @{}
+    $roots = New-Object Collections.ArrayList
+    foreach ($r in $ArchiveRoot) { $null = $roots.Add((New-Row @{Path=$r;Recurse=$true;Filter='*.evtx'})) }
+    if ($automaticArchives) {
+        $null = $roots.Add((New-Row @{Path=(Get-DefaultArchiveRoot);Recurse=$false;Filter='Archive-*.evtx'}))
+    }
+    if (-not $OfflineOnly) {
+        foreach ($channel in $Channels) {
+            $channelSource = New-Row @{Kind='Channel';Source=$channel;Path='';Enabled=$null;Status='MetadataOnly';Error=''}
+            $null = $sources.Add($channelSource)
+            try {
+                $cfg = Get-ChannelConfiguration $channel
+                try {
+                    $meta = New-Row @{Channel=$channel;Enabled=$cfg.IsEnabled;LogFilePath=$cfg.LogFilePath;MaximumSize=$cfg.MaximumSizeInBytes;LogMode=[string]$cfg.LogMode}
+                    if (-not $PreviewOnly) {
+                        Write-Provenance $meta (Join-Path $evidence ('channel-'+$sources.Count+'.clixml'))
+                    }
+                    $path = [Environment]::ExpandEnvironmentVariables($cfg.LogFilePath)
+                    $channelSource.Enabled = $cfg.IsEnabled
+                    $channelSource.Path = $path
+                    if ($automaticArchives -and $path) {
+                        $null = $roots.Add((New-Row @{Path=(Split-Path $path -Parent);Recurse=$false;Filter='Archive-*.evtx'}))
+                    }
+                } finally { $cfg.Dispose() }
+            } catch {
+                $channelSource.Status = Get-FailureStatus $_
+                $channelSource.Error = $_.ToString()
+                $null = $coverage.Add((New-Row @{Kind='Metadata';Source=$channel;Status=$channelSource.Status;Error=$channelSource.Error}))
+            }
+        }
+    }
+    foreach ($archive in $ArchiveFile) {
+        if (-not $seen.ContainsKey($archive)) {
+            $seen[$archive] = $true
+            $null = $sources.Add((New-Row @{Kind='File';Source=$archive}))
+        }
+    }
+    $searched = @{}
+    foreach ($root in $roots) {
+        $key = [IO.Path]::GetFullPath($root.Path)+'|'+$root.Recurse+'|'+$root.Filter
+        if ($searched.ContainsKey($key)) { continue }; $searched[$key]=$true
+        $queue = New-Object Collections.Queue; $queue.Enqueue($root.Path)
+        while ($queue.Count) {
+            $dir = [string]$queue.Dequeue()
+            try {
+                $item = Get-Item -LiteralPath $dir -Force -ErrorAction Stop
+                if (-not $item.PSIsContainer) { throw 'Archive root must be a directory' }
+                if (Test-RedirectingLink $item.FullName) { throw 'Redirecting reparse directories are not followed' }
+                $items = @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction Stop)
+                $found = 0
+                foreach ($f in $items) {
+                    if ($f.PSIsContainer) {
+                        if ($root.Recurse) {
+                            if (-not (Test-RedirectingLink $f.FullName)) { $queue.Enqueue($f.FullName) }
+                            else { $null = $coverage.Add((New-Row @{Kind='Discovery';Source=$f.FullName;Status='SkippedReparsePoint';Error='Reparse directory was not traversed'})) }
+                        }
+                        continue
+                    }
+                    if ($f.Name -notlike $root.Filter) { continue }; $found++
+                    if (-not $seen.ContainsKey($f.FullName)) { $seen[$f.FullName]=$true; $null = $sources.Add((New-Row @{Kind='File';Source=$f.FullName})) }
+                }
+                $null = $coverage.Add((New-Row @{Kind='Discovery';Source=$dir;Status='Discovered';Error=('EVTX files found: '+$found)}))
+            } catch { $null = $coverage.Add((New-Row @{Kind='Discovery';Source=$dir;Status=(Get-FailureStatus $_);Error=$_.ToString()})) }
+        }
+    }
+    foreach ($fixture in $XmlFixture) { $null = $sources.Add((New-Row @{Kind='SyntheticXml';Source=[IO.Path]::GetFullPath($fixture)})) }
+    if ($PreviewOnly) {
+        $previewOptions = @{
+            Sources=$sources; Coverage=$coverage; OutputDirectory=$out
+            ArchiveRoots=$ArchiveRoot; ArchiveFiles=$ArchiveFile
+            OfflineOnly=[bool]$OfflineOnly; AutomaticArchives=$automaticArchives
+            CompanyITAdminSid=$CompanyITAdminSid
+        }
+        $preview = New-CollectionPreview @previewOptions
+        $preview | Add-Member NoteProperty ITPolicyMode $policyMode
+        $preview | Add-Member NoteProperty ITMapSHA256 $mapHash
+        $preview | Add-Member NoteProperty ITMapEntries $mapCount
+        $preview | Add-Member NoteProperty FileScopeSHA256 $scopeHash
+        $preview | Add-Member NoteProperty FileScopeEntries $scopeCount
+        $preview | Add-Member NoteProperty IncludeProcessCreation ([bool]$IncludeProcessCreation)
+        $preview | Add-Member NoteProperty IncludeScriptMetadata ([bool]$IncludeScriptMetadata)
+        if ($IncludeProcessCreation) { [void]$preview.Warnings.Add('Process creation can produce large reports. Check available memory and storage.') }
+        if ($IncludeScriptMetadata) { [void]$preview.Warnings.Add('Script metadata enabled. The complete source can contain private script text.') }
+        if (!$scope) {
+            [void]$preview.Warnings.Add('File review is disabled. Supply approved folders in FileReviewPaths.csv to include audited file operations.')
+        } else {
+            [void]$preview.Warnings.Add('File review filters reported events only. Full preserved logs may contain other activity. Use authorized lab sources only.')
+        }
+        return $preview
+    }
+    if (!$sources.Count) {
+        $null = $coverage.Add((New-Row @{Kind='Selection';Source='Input selection';Status='NoSources';Error='No files or channels were selected or discovered.'}))
+    }
+    $events = New-Object Collections.ArrayList
+    $index = 0
+    foreach ($source in $sources) {
+        $index++; $extension = '.evtx'; if ($source.Kind -eq 'SyntheticXml') { $extension = '.xml' }
+        $dest = Join-Path $evidence (('{0:D5}' -f $index)+$extension)
+        $method = 'ByteCopy'; if ($source.Kind -eq 'Channel') { $method = 'LogicalChannelExport' }
+        $row = New-Row @{Kind=$source.Kind;Source=$source.Source;AcquisitionMethod=$method;AcquisitionStatus='NotAcquired';IntegrityStatus='NotVerified';SourceBytes='';SourceLastWriteTimeUtc='';Status='Pending';Evidence=$dest;SourceHashBefore='';SourceHashAfter='';EvidenceSHA256='';EvidenceHashAfterRead='';Records=0;Matches=0;Unsupported=0;ParseFailures=0;FirstRecordId='';FirstRecordedTime='';LastRecordId='';LastRecordedTime='';StartedUtc=[DateTime]::UtcNow.ToString('o');FinishedUtc='';Error=''}
+        $fileState = @{Pending=$null}
+        foreach ($key in $script:ActivityChannelColumns + @('SecurityRecords','FileMatches','DeviceMatches','FileReviewSkipped','FileComputerUnmapped',
+                'FileOutsideScope','FilePathUnusable','UnlinkedDeletes','ActivityMatches','ProcessCreationSkipped','ScriptMetadataSkipped','SourceOnlyPayloads')) {
+            $row | Add-Member NoteProperty $key 0
+        }
+        $row | Add-Member NoteProperty FileReviewStatus 'Pending'
+        $row | Add-Member NoteProperty FileReviewIssue ''
+        $null = $coverage.Add($row); $reader = $null; $writer = $null
+        $sourceEvents = New-Object Collections.ArrayList
+        Write-Provenance $row (Join-Path $evidence (('{0:D5}' -f $index)+'-start.clixml'))
+        try {
+            if ($source.Kind -eq 'Channel') {
+                Export-ChannelEvidence $source.Source $dest
+            } else {
+                $info = Get-Item -LiteralPath $source.Source -Force -ErrorAction Stop
+                Assert-NoRedirectingAncestors $source.Source
+                $row.SourceBytes = $info.Length; $row.SourceLastWriteTimeUtc = $info.LastWriteTimeUtc.ToString('o')
+                $row.SourceHashBefore = Get-Sha256 $source.Source
+                [IO.File]::Copy($source.Source,$dest,$false)
+                $row.SourceHashAfter = Get-Sha256 $source.Source
+            }
+            $row.EvidenceSHA256 = Get-Sha256 $dest
+            if ($source.Kind -ne 'Channel' -and ($row.SourceHashBefore -ne $row.SourceHashAfter -or $row.SourceHashBefore -ne $row.EvidenceSHA256)) { $row.IntegrityStatus='Mismatch'; throw 'Source changed or evidence hash mismatch; retained copy is not verified' }
+            $row.AcquisitionStatus='Acquired'; $row.IntegrityStatus='Verified'
+            $writer = New-Object IO.StreamWriter((Join-Path $evidence (('{0:D5}' -f $index)+'-matches.xml')),$false,(New-Object Text.UTF8Encoding($true)))
+            $writer.WriteLine('<Events>')
+            if ($source.Kind -ne 'SyntheticXml') {
+                $reader = New-EvidenceReader $dest
+            }
+            $fixtureDone = $false
+            while ($true) {
+                $record = $null
+                if ($source.Kind -eq 'SyntheticXml') {
+                    if ($fixtureDone) { break }; $fixtureDone=$true; $row.Records++; $xml = [IO.File]::ReadAllText($dest)
+                } else {
+                    $record = $reader.ReadEvent(); if ($null -eq $record) { break }
+                    $row.Records++
+                    try { $xml = $record.ToXml() } finally { $record.Dispose() }
+                }
+                try { $parsed = Convert-EventXml $xml ($null -ne $fileState.Pending) $reviewOptions }
+                catch {
+                    $fileState.Pending = $null
+                    $row.ParseFailures++
+                    # XML error messages can echo parts of restricted text.
+                    if ($row.ParseFailures -le 5) { $row.Error += ' XML parse error at source position ' + $row.Records + ' (' + $_.Exception.GetType().Name + ').' }
+                    continue
+                }
+                if ($parsed.SkippedRule -eq 'ProcessCreation') { $row.ProcessCreationSkipped++ }
+                if ($parsed.SkippedRule -eq 'ScriptMetadata') { $row.ScriptMetadataSkipped++ }
+                switch -CaseSensitive ($parsed.Channel) {
+                    'System' { $row.SystemRecords++ }
+                    'Application' { $row.ApplicationRecords++ }
+                    'Microsoft-Windows-Windows Defender/Operational' { $row.DefenderRecords++ }
+                    'Microsoft-Windows-PowerShell/Operational' { $row.PowerShellRecords++ }
+                }
+                if (-not $row.FirstRecordId) { $row.FirstRecordId=$parsed.RecordId; $row.FirstRecordedTime=$parsed.RecordedTime }
+                $row.LastRecordId=$parsed.RecordId; $row.LastRecordedTime=$parsed.RecordedTime
+                if (Test-ReviewRecord $fileState $parsed $row $scope) {
+                    $row.Matches++
+                    if (@('UnsupportedSchema','BuildValidationRequired') -contains $parsed.Schema) { $row.Unsupported++ }
+                    if ($parsed.PayloadHandling -eq 'PreservedSourceOnly') { $row.SourceOnlyPayloads++ }
+                    else { $writer.WriteLine($parsed.PayloadXml) }
+                    if ($parsed.PSObject.Properties['ActivityObject']) { $row.ActivityMatches++ }
+                    $parsed | Add-Member NoteProperty Source $source.Source
+                    $parsed | Add-Member NoteProperty EvidenceSHA256 $row.EvidenceSHA256
+                    $parsed | Add-Member NoteProperty EvidenceIntegrity 'Verified'
+                    $null = $events.Add($parsed)
+                    $null = $sourceEvents.Add($parsed)
+                }
+            }
+            if ($row.ParseFailures) { $row.Status='Partial' }
+            elseif ($row.Unsupported) { $row.Status='UnsupportedSchema' }
+            elseif ($row.Matches) { $row.Status='Matches' } else { $row.Status='NoMatches' }
+        } catch {
+            if ($row.IntegrityStatus -eq 'Mismatch') { $row.Status='IntegrityFailure' }
+            elseif ($row.Records) { $row.Status='Partial' } else { $row.Status=Get-FailureStatus $_ }
+            $row.Error += $_.ToString()
+        } finally {
+            try { if ($reader) { $reader.Dispose() } } catch { if ($row.Status -ne 'IntegrityFailure') { $row.Status='Partial' }; $row.Error += ' Reader close: '+$_.ToString() }
+            try { if ($writer) { try { $writer.WriteLine('</Events>'); $writer.Flush() } finally { $writer.Close() } } } catch { if ($row.Status -ne 'IntegrityFailure') { $row.Status='Partial' }; $row.Error += ' XML close: '+$_.ToString() }
+            # Even failed acquisition can leave a partial file worth retaining and hashing.
+            if ([IO.File]::Exists($dest)) {
+                try {
+                    $row.EvidenceHashAfterRead = Get-Sha256 $dest
+                    if (-not $row.EvidenceSHA256) { $row.EvidenceSHA256=$row.EvidenceHashAfterRead }
+                    elseif ($row.EvidenceSHA256 -ne $row.EvidenceHashAfterRead) { $row.Status='IntegrityFailure'; $row.IntegrityStatus='Mismatch'; $row.Error += ' Evidence changed during read.' }
+                } catch { if ($row.Status -ne 'IntegrityFailure') { $row.Status='Partial' }; $row.IntegrityStatus='NotVerified'; $row.Error += ' Final evidence hash: '+$_.ToString() }
+            } elseif ($row.AcquisitionStatus -eq 'Acquired') {
+                $row.Status='IntegrityFailure'; $row.IntegrityStatus='Mismatch'; $row.Error += ' Acquired evidence disappeared during read.'
+            }
+            Complete-FileReview $row $scope
+            foreach ($eventRow in $sourceEvents) {
+                $eventRow.EvidenceIntegrity = $row.IntegrityStatus
+                Set-EventReview $eventRow $row $CompanyITAdminSid $desktopPolicy
+            }
+            $row.FinishedUtc=[DateTime]::UtcNow.ToString('o')
+            Write-Provenance $row (Join-Path $evidence (('{0:D5}' -f $index)+'-end.clixml'))
+        }
+    }
+    $columns = @('Source','Kind','Status','AcquisitionMethod','AcquisitionStatus','IntegrityStatus','SourceBytes','SourceLastWriteTimeUtc','Evidence','EvidenceSHA256','EvidenceHashAfterRead','SourceHashBefore','SourceHashAfter','Records','Matches','Unsupported','ParseFailures','FirstRecordId','FirstRecordedTime','LastRecordId','LastRecordedTime','StartedUtc','FinishedUtc','Error')
+    $columns += @('SecurityRecords','FileReviewStatus','FileMatches','DeviceMatches','FileReviewSkipped','FileComputerUnmapped',
+        'FileOutsideScope','FilePathUnusable','UnlinkedDeletes','FileReviewIssue')
+    $columns += $script:ActivityChannelColumns + @('ActivityMatches','ProcessCreationSkipped','ScriptMetadataSkipped','SourceOnlyPayloads')
+    Write-TableCsv $coverage (Join-Path $out 'coverage.csv') $columns
+    $eventColumns = @('Source','EvidenceSHA256','EvidenceIntegrity','Provider','EventId','Version','Category','Schema','RecordId','RecordedTime','Channel','Computer','PreviousTime','NewTime','SubjectUserName','PayloadXml','PayloadIssue')
+    $eventColumns += @('SubjectDomainName','SubjectUserSid','SubjectLogonId','SubjectPath',
+        'ActorClass','CompanyITAdminSid','ReviewFlag','ReviewReason','Summary','SourceStatus','EvidenceFile')
+    $eventColumns += $script:IdentityColumns + @('ITMappingStatus','TargetSidComparison','MemberSidComparison')
+    $eventColumns += $script:FileColumns + $script:FileLinkColumns + $script:DeviceColumns
+    $eventColumns += $script:ActivityColumns
+    Write-TableCsv $events (Join-Path $out 'events.csv') $eventColumns
+    Write-TableCsv @($events | Where-Object { $_.Category -like 'Clock*' }) (Join-Path $out 'clock.csv') $eventColumns
+    Write-TableCsv @($events | Where-Object { $_.Category -like 'TimeZone*' }) (Join-Path $out 'timezone.csv') $eventColumns
+    Write-Provenance $coverage (Join-Path $out 'coverage.clixml')
+    $review = Write-ReviewReport $events $coverage $out $CompanyITAdminSid $desktopPolicy $scope $reviewOptions
+    $run = $startRecord
+    $run.State = 'Collected'
+    $run | Add-Member NoteProperty FinishedUtc ([DateTime]::UtcNow.ToString('o'))
+    $run | Add-Member NoteProperty Culture ([Globalization.CultureInfo]::CurrentCulture.Name)
+    $run | Add-Member NoteProperty Computer $env:COMPUTERNAME
+    $run | Add-Member NoteProperty Review $review
+    $run | Add-Member NoteProperty TimestampCaution 'Collector and event times use an untrusted system clock. Record order is source-local. NoMatches does not prove no changes.'
+    Write-Provenance $run (Join-Path $out 'run.clixml')
+    $hashes = @(Get-ChildItem -LiteralPath $out -Recurse -Force -ErrorAction Stop | Where-Object { -not $_.PSIsContainer } | ForEach-Object { New-Row @{Path=$_.FullName.Substring($out.Length+1);SHA256=(Get-Sha256 $_.FullName);Bytes=$_.Length} })
+    Write-TableCsv $hashes (Join-Path $out 'manifest-sha256.csv') @('Path','SHA256','Bytes')
+    New-Row @{OutputDirectory=$out;Sources=$sources.Count;CandidateEvents=$events.Count;Coverage=$coverage;Review=$review}
+}
+Export-ModuleMember -Function Invoke-LabCollection,Convert-EventXml,Get-Sha256,Get-FailureStatus
+
+=== END FILE src/LabIntegrity.psm1 ===
+
+=== BEGIN FILE src/Review.ps1 ===
+# Match the recorded subject offline. Never translate names, inspect group
+# memberships, or substitute the collection operator for a missing subject.
+function Test-LabAccountSid([string]$Sid) {
+    if ($Sid -cnotmatch '\AS-1-5-21-(?:[1-9][0-9]{0,9}-){3}[1-9][0-9]{0,9}\z') { return $false }
+    foreach ($part in $Sid.Split('-')[4..7]) {
+        if ([long]$part -gt [uint32]::MaxValue) { return $false }
+    }
+    return $true
+}
+
+function Assert-CompanyITAdminSid([string]$Sid) {
+    # Legacy calls can collect without a comparator. The report calls this out.
+    if (!$Sid) { return }
+    if (!(Test-LabAccountSid $Sid) -or [long]$Sid.Split('-')[7] -lt 1000) {
+        throw 'Specify one verified company IT user SID (S-1-5-21-A-B-C-RID, RID 1000 or higher). Names, built-in accounts and lists are invalid.'
+    }
+}
+
+# Normalize only fields defined for the specific event. A session or modified
+# account is never a substitute for the initiating subject.
+$script:IdentityColumns = @('SubjectRole','TargetRole','TargetDomainName','TargetUserName','TargetSid',
+    'TargetLogonId','MemberSid','MemberName','PrivilegeList','LogonType','SessionId','SessionName',
+    'ClientName','ClientAddress','Status','SubStatus')
+function Set-IdentityDetails($Values,$Fields) {
+    foreach ($key in $script:IdentityColumns) { $Values[$key] = '' }
+    if ($Values.SubjectPath) { $Values.SubjectRole = 'Recorded subject' }
+    if ($Values.Schema -ne 'DocumentedFields') { return }
+    $copy = @()
+    switch ($Values.Category) {
+        'ProcessCreation' {
+            $Values.SubjectRole = 'Process creator'
+            if ($Values.Version -eq '2' -and $Fields['TargetUserSid'] -ne 'S-1-0-0') {
+                $Values.TargetRole = 'Process target account'
+                $Values.TargetSid = [string]$Fields['TargetUserSid']
+                $copy = @('TargetUserName','TargetDomainName','TargetLogonId')
+            }
+        }
+        'AccountChange' {
+            $Values.TargetRole = 'Affected account'
+            $copy = @('TargetDomainName','TargetUserName','TargetSid')
+        }
+        'LocalGroup' {
+            $Values.TargetRole = 'Affected group'
+            $copy = @('TargetDomainName','TargetUserName','TargetSid','MemberSid','MemberName')
+        }
+        'Privileges' {
+            $Values.SubjectRole = 'Privilege recipient'
+            $copy = @('PrivilegeList')
+        }
+        'Logon' {
+            $Values.SubjectRole = 'Logon requester'
+            $Values.TargetRole = 'New session account'
+            $Values.TargetSid = [string]$Fields['TargetUserSid']
+            $Values.ClientAddress = [string]$Fields['IpAddress']
+            $Values.ClientName = [string]$Fields['WorkstationName']
+            $copy = @('TargetDomainName','TargetUserName','LogonType')
+            if ($Values.EventId -eq '4625') {
+                $Values.TargetRole = 'Attempted account'
+                $copy += @('Status','SubStatus')
+            } else { $copy += 'TargetLogonId' }
+        }
+        'Session' {
+            $Values.TargetRole = 'Session account'
+            if (@('4778','4779') -contains $Values.EventId) {
+                $Values.TargetUserName = [string]$Fields['AccountName']
+                $Values.TargetDomainName = [string]$Fields['AccountDomain']
+                $Values.TargetLogonId = [string]$Fields['LogonID']
+                $copy = @('SessionName','ClientName','ClientAddress')
+            } else {
+                $Values.TargetSid = [string]$Fields['TargetUserSid']
+                $copy = @('TargetUserName','TargetDomainName','TargetLogonId')
+                if ($Values.EventId -eq '4634') { $copy += 'LogonType' }
+                if (@('4800','4801') -contains $Values.EventId) { $copy += 'SessionId' }
+            }
+        }
+    }
+    foreach ($key in $copy) { $Values[$key] = [string]$Fields[$key] }
+}
+
+function Get-RelatedSidComparison($Sid,$CompanyITAdminSid,$Integrity) {
+    if (!$Sid -or $Sid -eq 'S-1-0-0' -or $Integrity -ne 'Verified') { return 'Unresolved' }
+    if (!$CompanyITAdminSid) { return 'Not configured' }
+    if ($Sid -ceq $CompanyITAdminSid) { return 'Matches IT SID' }
+    return 'Different SID'
+}
+
+function Set-EventReview($EventRow, $SourceRow, [string]$CompanyITAdminSid, $DesktopPolicy) {
+    $mapping = 'NotConfigured'
+    if ($CompanyITAdminSid) { $mapping = 'SingleAccount' }
+    if ($null -ne $DesktopPolicy) {
+        $CompanyITAdminSid = ''
+        $mapping = 'Unmapped'
+        if (!(Test-EventComputerName $EventRow.Computer)) {
+            $mapping = 'InvalidComputer'
+        } elseif ($DesktopPolicy.ByComputer.ContainsKey($EventRow.Computer)) {
+            $CompanyITAdminSid = $DesktopPolicy.ByComputer[$EventRow.Computer]
+            $mapping = 'Mapped'
+        }
+    }
+    $sid = $EventRow.SubjectUserSid
+    $class = 'Unknown'
+    $reason = 'No supported actor field for this event.'
+    if ($SourceRow.IntegrityStatus -ne 'Verified') {
+        $reason = 'Evidence integrity failed or could not be verified. Attribution withheld.'
+    } elseif ($EventRow.Schema -eq 'UnsupportedSchema') {
+        $reason = 'Incomplete or unsupported event. Attribution withheld.'
+    } elseif ($EventRow.SubjectPath) {
+        if (@('S-1-5-18','S-1-5-19','S-1-5-20') -ccontains $sid) {
+            $class = 'SystemOrService'
+            $reason = 'Windows system or service identity. Check the initiating process.'
+        } elseif (!(Test-LabAccountSid $sid)) {
+            $reason = 'Missing, invalid or unsupported subject SID.'
+        } elseif (!$CompanyITAdminSid) {
+            $class = 'NotConfigured'
+            $reason = 'Company IT SID not supplied. Compare the recorded subject manually.'
+        } elseif ($sid -ceq $CompanyITAdminSid) {
+            $class = 'CompanyIT'
+            $reason = 'Exact company IT SID match. Verify the work was approved.'
+        } else {
+            $class = 'OtherAccount'
+            $reason = 'Subject SID differs from company IT. Verify authorization.'
+            if ($sid.EndsWith('-500')) { $reason = 'Built-in Administrator. Verify authorization separately.' }
+        }
+    }
+
+    if ($EventRow.SubjectRole -eq 'Privilege recipient') {
+        $reason += ' This is the privilege recipient. Use of the privileges is unconfirmed.'
+    }
+    if ($EventRow.SubjectRole -eq 'Logon requester') {
+        $reason += ' Compare the separate logon account below.'
+    }
+    $flag = 'Review'
+    if ($class -eq 'OtherAccount') { $flag = 'Check authorization' }
+    if ($class -eq 'Unknown' -or $class -eq 'NotConfigured') { $flag = 'Resolve actor' }
+    if ($EventRow.Category -eq 'Logon' -and $EventRow.Schema -eq 'DocumentedFields') {
+        if ($EventRow.EventId -eq '4625') { $flag = 'Review failed sign-in' }
+        elseif (@('10','12') -contains $EventRow.LogonType) { $flag = 'Review remote access' }
+    }
+    if ($EventRow.PSObject.Properties['ActivityObject'] -and $EventRow.Schema -ne 'UnsupportedSchema') {
+        switch ($EventRow.Category) {
+            'ProcessCreation' { $reason += ' Verify the creator and compare the process with approved test software.' }
+            'ServiceInstall' { $flag = 'Priority review'; $reason += ' A configured service identity cannot identify the installer. Check the maintenance record.' }
+            'ScheduledTask' { $flag = 'Priority review'; $reason += ' Verify the task change and its schedule against approved automation.' }
+            'RegistryChange' { $flag = 'Priority review'; $reason += ' Compare the prior and new data in the restricted record with approved settings.' }
+            'ScriptMetadata' { $flag = 'Review script metadata'; $reason += ' Verify the script block against expected automation.' }
+            'Installer' { $flag = 'Check maintenance'; $reason += ' Verify the product and status against the software inventory.' }
+            'WindowsUpdate' { $flag = 'Check maintenance'; $reason += ' Check the recorded update outcome for potential disruption.' }
+            'Defender' { $flag = 'Priority review'; $reason += ' Check detections, actions and policy changes separately. Verify any remediation.' }
+            'Firewall' { $flag = 'Priority review'; $reason += ' Confirm the affected profile and approved access rules.' }
+            default { $flag = 'Check test continuity'; $reason += ' Compare with interruptions, equipment faults and maintenance during the test.' }
+        }
+    }
+    if ($EventRow.Category -eq 'DeviceRecognition' -and $EventRow.Schema -eq 'DocumentedFields') {
+        $flag = 'Check device inventory'
+        $reason += ' Verify the device against instrument, dongle and review USB records. The registering account cannot identify who handled it.'
+    }
+    if ($EventRow.Category -eq 'FileAudit' -and $EventRow.Schema -eq 'DocumentedFields') {
+        switch ($EventRow.EventId) {
+            '4656' {
+                if ($EventRow.AuditOutcome -eq 'Failure') { $flag = 'Check failed request' }
+                $reason += ' Check whether a later record shows any use of the requested rights.'
+            }
+            '4663' {
+                if ([Convert]::ToInt32($EventRow.AccessMask.Substring(2),16) -band 0x10000) {
+                    $flag = 'Check DELETE access'
+                    $reason += ' This right can also be used during a rename.'
+                } elseif ($EventRow.AccessRights -match 'Write|Append|Delete|OWNER|GENERIC_ALL') {
+                    $flag = 'Review file changes'
+                }
+                $reason += ' Compare with the expected test workflow. Rights alone cannot establish a copy or a change in measured values.'
+            }
+            '4660' {
+                $flag = 'Priority review'
+                $reason += ' The possible path comes from a preceding 4663. Verify both records and rule out handle reuse.'
+            }
+            '4670' {
+                $flag = 'Priority review'
+                $reason += ' Compare the prior and new security descriptors with approved permission changes.'
+            }
+        }
+    }
+    if (@('Unmapped','InvalidComputer') -contains $mapping) {
+        $flag = 'Check desktop mapping'
+        $reason += ' Check the recorded computer against the verified local IT map.'
+    }
+    if ($EventRow.Category -eq 'AuditPolicy' -or ($EventRow.Category -eq 'LogIntegrity' -and @('1102','104','1104','1108') -contains $EventRow.EventId) -or
+        ($EventRow.Category -eq 'LocalGroup' -and $EventRow.TargetSid -eq 'S-1-5-32-544')) {
+        $flag = 'Priority review'
+    }
+    if ($SourceRow.IntegrityStatus -ne 'Verified') { $flag = 'Verify evidence' }
+    $targetComparison = ''
+    $memberComparison = ''
+    if ($EventRow.TargetRole -and $EventRow.Category -ne 'LocalGroup') {
+        $targetComparison = Get-RelatedSidComparison $EventRow.TargetSid $CompanyITAdminSid $SourceRow.IntegrityStatus
+    }
+    if ($EventRow.MemberSid) {
+        $memberComparison = Get-RelatedSidComparison $EventRow.MemberSid $CompanyITAdminSid $SourceRow.IntegrityStatus
+    }
+    $EventRow | Add-Member NoteProperty TargetSidComparison $targetComparison
+    $EventRow | Add-Member NoteProperty MemberSidComparison $memberComparison
+    $EventRow | Add-Member NoteProperty ITMappingStatus $mapping
+    $EventRow | Add-Member NoteProperty ActorClass $class
+    $EventRow | Add-Member NoteProperty CompanyITAdminSid $CompanyITAdminSid
+    $EventRow | Add-Member NoteProperty ReviewFlag $flag
+    $EventRow | Add-Member NoteProperty ReviewReason $reason
+    $EventRow | Add-Member NoteProperty SourceStatus $SourceRow.Status
+    $EventRow | Add-Member NoteProperty EvidenceFile ([IO.Path]::GetFileName($SourceRow.Evidence))
+}
+
+function Write-ReviewReport($Events, $Coverage, $OutputDirectory, [string]$CompanyITAdminSid, $DesktopPolicy, $Scope, $ReviewOptions) {
+    $counts = @{CompanyIT=0; OtherAccount=0; SystemOrService=0; Unknown=0; NotConfigured=0}
+    $mappingGaps = 0
+    $review = New-Object Collections.ArrayList
+    $fileDevice = New-Object Collections.ArrayList
+    $activities = New-Object Collections.ArrayList
+    $activityCounts = @{}
+    $channelCounts = @{SecurityRecords=0;SystemRecords=0;ApplicationRecords=0;DefenderRecords=0;PowerShellRecords=0}
+    $processSkipped = 0
+    $scriptSkipped = 0
+    $files = 0
+    $devices = 0
+    foreach ($entry in $Events) {
+        if ($entry.Category -eq 'FileAudit') { $files++; [void]$fileDevice.Add($entry) }
+        if ($entry.Category -eq 'DeviceRecognition') { $devices++; [void]$fileDevice.Add($entry) }
+        if ($entry.PSObject.Properties['ActivityObject']) {
+            [void]$activities.Add($entry)
+            if (!$activityCounts.ContainsKey($entry.Category)) { $activityCounts[$entry.Category] = 0 }
+            $activityCounts[$entry.Category]++
+        }
+        $counts[$entry.ActorClass]++
+        if (@('Unmapped','InvalidComputer') -contains $entry.ITMappingStatus) { $mappingGaps++ }
+        $entry | Add-Member NoteProperty ItemType 'Event'
+        $null = $review.Add($entry)
+    }
+    # A coverage problem is a review item even when the source yielded no events.
+    $gaps = @($Coverage | Where-Object { @('Discovered','Matches','NoMatches') -notcontains $_.Status })
+    $hasSecurity = $false
+    foreach ($source in $Coverage) {
+        if (!$source.PSObject.Properties['FileReviewStatus']) { continue }
+        if ($source.SecurityRecords) { $hasSecurity = $true }
+        foreach ($field in @('SecurityRecords') + $script:ActivityChannelColumns) { $channelCounts[$field] += $source.$field }
+        $processSkipped += $source.ProcessCreationSkipped
+        $scriptSkipped += $source.ScriptMetadataSkipped
+        if ($source.ProcessCreationSkipped -or $source.ScriptMetadataSkipped) {
+            $gaps += New-Row @{
+                Kind='Optional activity checks'; Source=$source.Source; Status='ExcludedBySelection'
+                Error=('Metadata review omitted for ' + $source.ProcessCreationSkipped + ' process and ' + $source.ScriptMetadataSkipped + ' script records.')
+                Evidence=$source.Evidence; EvidenceSHA256=$source.EvidenceSHA256; IntegrityStatus=$source.IntegrityStatus
+            }
+        }
+        if ($source.FileReviewIssue) {
+            $gaps += New-Row @{
+                Kind='File review'; Source=$source.Source; Status=$source.FileReviewStatus
+                Error=$source.FileReviewIssue; Evidence=$source.Evidence
+                EvidenceSHA256=$source.EvidenceSHA256; IntegrityStatus=$source.IntegrityStatus
+            }
+        }
+    }
+    if ($Scope -and !$hasSecurity) {
+        $gaps += New-Row @{Kind='File and device review';Source='Input selection';Status='NoSecurityRecords'
+            Error='No Security records were read. Check the selection and availability of retained audit history.'}
+    }
+    foreach ($gap in $gaps) {
+        $explanation = $gap.Error
+        if (!$explanation -and $gap.Status -eq 'UnsupportedSchema') {
+            $explanation = 'Check the event diagnostics and validate the schema on this Windows build.'
+        }
+        $item = New-Row @{
+            ItemType='Coverage'; ReviewFlag='Check coverage'; ActorClass='NotApplicable'
+            Summary=($gap.Kind + ' - ' + $gap.Status); Source=$gap.Source; SourceStatus=$gap.Status
+            ReviewReason=$explanation; CompanyITAdminSid=$CompanyITAdminSid
+        }
+        if ($gap.PSObject.Properties['Evidence']) {
+            $item | Add-Member NoteProperty EvidenceFile ([IO.Path]::GetFileName($gap.Evidence))
+            $item | Add-Member NoteProperty EvidenceIntegrity $gap.IntegrityStatus
+            $item | Add-Member NoteProperty EvidenceSHA256 $gap.EvidenceSHA256
+        }
+        $null = $review.Add($item)
+    }
+    $columns = @('ItemType','ReviewFlag','Summary','ActorClass','ReviewReason','CompanyITAdminSid',
+        'SubjectDomainName','SubjectUserName','SubjectUserSid','SubjectLogonId','SubjectPath',
+        'Computer','RecordedTime','Channel','Provider','EventId','Version','RecordId','Category',
+        'PreviousTime','NewTime','Schema','PayloadIssue','Source','SourceStatus',
+        'EvidenceFile','EvidenceSHA256','EvidenceIntegrity')
+    $columns += $script:IdentityColumns + @('ITMappingStatus','TargetSidComparison','MemberSidComparison')
+    $columns += $script:FileColumns + $script:FileLinkColumns + $script:DeviceColumns
+    $columns += $script:ActivityColumns
+    Write-TableCsv $review (Join-Path $OutputDirectory 'review.csv') $columns
+    $activityColumns = @('Computer','RecordedTime','Channel','Provider','EventId','Version','RecordId','Category',
+        'Summary','ReviewFlag','ReviewReason','ActorClass','SubjectRole','SubjectUserSid','SubjectDomainName',
+        'SubjectUserName','SubjectLogonId','ITMappingStatus','CompanyITAdminSid','TargetRole','TargetSid',
+        'TargetSidComparison') + $script:ActivityColumns +
+        @('Schema','PayloadIssue','Source','SourceStatus','EvidenceFile','EvidenceIntegrity','EvidenceSHA256')
+    Write-TableCsv $activities (Join-Path $OutputDirectory 'activity.csv') $activityColumns
+    # Keep the two kinds of evidence together in source order. A drive letter,
+    # registration SID or nearby timestamp cannot link a path to a device.
+    $mediaColumns = @('Computer','RecordedTime','RecordId','EventId','Category','Summary','ReviewFlag',
+        'ReviewReason','ActorClass','SubjectRole','SubjectUserSid','SubjectDomainName','SubjectUserName',
+        'SubjectLogonId','ITMappingStatus','CompanyITAdminSid') + $script:FileColumns + $script:FileLinkColumns +
+        $script:DeviceColumns + @('Schema','PayloadIssue','Source','SourceStatus','EvidenceFile','EvidenceIntegrity','EvidenceSHA256')
+    Write-TableCsv $fileDevice (Join-Path $OutputDirectory 'file-device.csv') $mediaColumns
+
+    $html = New-Object Text.StringBuilder
+    [void]$html.AppendLine(@'
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Lab Desktop Integrity Checker</title>
+<style>
+body{margin:2em;color:#192f3d;background:white;font:15px/1.5 "Segoe UI",Arial,sans-serif}
+h1,h2{line-height:1.2}h2{margin-top:1.6em}p{max-width:85em}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:left}
+th{background:#16354a;color:white}th,td{padding:.6em;border:1px solid #cdd8de;vertical-align:top;overflow-wrap:anywhere;word-wrap:break-word}
+tr:nth-child(even){background:#f2f6f8}.attention{color:#963700;font-weight:bold}
+small{display:block;font-size:13px;color:#3a5567}.count{display:inline-block;margin:0 .8em .5em 0;padding:.6em 1em;background:#eaf0f4;border-left:4px solid #21617a}
+.count strong{display:block;font-size:22px}.events{table-layout:fixed}
+@media print{body{margin:0}tr{break-inside:avoid}th{color:black;background:white}}
+</style></head><body>
+'@)
+    [void]$html.AppendLine('<h1>Lab Desktop Integrity Checker V' + $script:CollectorVersion + '</h1>')
+    if ($null -ne $DesktopPolicy) {
+        [void]$html.AppendLine('<p>Local IT account map &middot; ' + $DesktopPolicy.ByComputer.Count + ' desktops &middot; SHA-256 <code>' + $DesktopPolicy.SHA256 + '</code></p>')
+        if ($mappingGaps) {
+            [void]$html.AppendLine('<p class="attention">Events without a usable desktop mapping: ' + $mappingGaps + '. Check the recorded computer names before attributing these events.</p>')
+        }
+    } elseif ($CompanyITAdminSid) {
+        [void]$html.AppendLine('<p>Designated company IT SID <strong>' + $CompanyITAdminSid + '</strong></p>')
+    } else {
+        [void]$html.AppendLine('<p class="attention">Company IT SID not configured. No account has been matched to IT.</p>')
+    }
+    [void]$html.AppendLine('<p>Counts refer to the recorded subject. Affected accounts, group members and session accounts are shown separately. Verify authorization and identity for every item. No matches does not prove no changes. Timestamps are untrusted. Time-zone candidates require build validation. SyntheticXml is test data.</p>')
+    $labels = @{
+        CompanyIT='Company IT'; OtherAccount='Other account'; SystemOrService='System or service'
+        Unknown='Unresolved actor'; NotConfigured='IT SID missing'
+    }
+    foreach ($class in @('CompanyIT','OtherAccount','SystemOrService','Unknown','NotConfigured')) {
+        [void]$html.AppendLine('<div class="count">' + $labels[$class] + '<strong>' + $counts[$class] + '</strong></div>')
+    }
+    [void]$html.AppendLine('<div class="count">Coverage flags<strong>' + $gaps.Count + '</strong></div>')
+    [void]$html.AppendLine('<h2>Software, controls and reliability</h2>')
+    [void]$html.AppendLine('<p>Records read by channel &middot; Security ' + $channelCounts.SecurityRecords + ' &middot; System ' + $channelCounts.SystemRecords + ' &middot; Application ' + $channelCounts.ApplicationRecords + ' &middot; Defender ' + $channelCounts.DefenderRecords + ' &middot; PowerShell ' + $channelCounts.PowerShellRecords + '. Zero records means no usable history was read for that channel.</p>')
+    [void]$html.AppendLine('<p><strong>' + $activities.Count + ' candidates</strong> in activity.csv. Process creation enabled &middot; ' + $ReviewOptions.IncludeProcessCreation + ' (' + $processSkipped + ' skipped). Script metadata enabled &middot; ' + $ReviewOptions.IncludeScriptMetadata + ' (' + $scriptSkipped + ' skipped).</p>')
+    foreach ($category in @($activityCounts.Keys | Sort-Object)) {
+        [void]$html.AppendLine('<div class="count">' + $category + '<strong>' + $activityCounts[$category] + '</strong></div>')
+    }
+    [void]$html.AppendLine('<p>Check source selection and prior audit coverage. These records alone cannot establish intent, cause or impact on a test. Full activity payloads remain in the restricted source.</p>')
+    [void]$html.AppendLine('<h2>Files and external devices</h2>')
+    if ($Scope) {
+        [void]$html.AppendLine('<p>Approved folders &middot; ' + $Scope.Count + ' &middot; SHA-256 <code>' + $Scope.SHA256 + '</code></p>')
+    } else {
+        [void]$html.AppendLine('<p class="attention">File review disabled. No approved folder list was supplied.</p>')
+    }
+    if (!$hasSecurity) { [void]$html.AppendLine('<p class="attention">No Security records were read. File and device activity cannot be assessed.</p>') }
+    [void]$html.AppendLine('<p><strong>' + $files + ' file candidates &middot; ' + $devices + ' device candidates</strong> in file-device.csv. Check the recorded computer and evidence source. File auditing may be absent. Device recognition cannot establish a transfer, drive assignment or user. Windows 7 lacks the 6416 check.</p>')
+    $htmlPath = Join-Path $OutputDirectory 'report.html'
+    $stream = New-Object IO.FileStream($htmlPath,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+    $writer = $null
+    try {
+        $writer = New-Object IO.StreamWriter($stream,(New-Object Text.UTF8Encoding($true)))
+        [void]$html.AppendLine('<h2>Events for review (' + $Events.Count + ')</h2>')
+        if ($Events.Count) {
+            [void]$html.AppendLine('<table class="events"><thead><tr><th>Flag and reason</th><th>Recorded subject</th><th>Observation and related accounts</th><th>Source and evidence</th></tr></thead><tbody>')
+            foreach ($entry in $Events) {
+                if ($html.Length -gt 131072) {
+                    $writer.Write($html.ToString())
+                    $html.Length = 0
+                }
+                # Only fixed markup is emitted. Preserve every field verbatim in the evidence.
+                $cell = @{}
+                foreach ($name in $columns) {
+                    $property = $entry.PSObject.Properties[$name]
+                    if ($property) { $cell[$name] = [Security.SecurityElement]::Escape([string]$property.Value) }
+                    else { $cell[$name] = '' }
+                }
+                $style = ''
+                if ($entry.ReviewFlag -ne 'Review') { $style = ' class="attention"' }
+                [void]$html.Append('<tr><td><strong' + $style + '>' + $cell.ReviewFlag + '</strong><br>' + $cell.ReviewReason + '</td>')
+                [void]$html.Append('<td><strong>' + $labels[$entry.ActorClass] + '</strong>')
+                if ($cell.SubjectRole) { [void]$html.Append('<small>' + $cell.SubjectRole + '</small>') }
+                if ($cell.SubjectUserName) {
+                    [void]$html.Append('<br>' + $cell.SubjectDomainName + '\' + $cell.SubjectUserName)
+                }
+                [void]$html.Append('<small>' + $cell.SubjectUserSid + '</small>')
+                if ($cell.SubjectLogonId) { [void]$html.Append('<small>Logon ID ' + $cell.SubjectLogonId + '</small>') }
+                if ($null -ne $DesktopPolicy) {
+                    [void]$html.Append('<small>IT map &middot; ' + $cell.ITMappingStatus + '<br>' + $cell.CompanyITAdminSid + '</small>')
+                }
+                [void]$html.Append('</td>')
+                [void]$html.Append('<td><strong>' + $cell.Summary + '</strong><br>' + $cell.RecordedTime)
+                if ($cell.ActivityObject) { [void]$html.Append('<br>' + $cell.ActivityObject) }
+                if ($cell.ActivityDetail) { [void]$html.Append('<small>' + $cell.ActivityDetail + '</small>') }
+                if ($cell.ActivityOutcome) { [void]$html.Append('<small>' + $cell.ActivityOutcome + '</small>') }
+                if ($cell.PayloadHandling -eq 'PreservedSourceOnly') { [void]$html.Append('<small>Full XML in restricted source only</small>') }
+                if ($cell.PreviousTime -or $cell.NewTime) {
+                    [void]$html.Append('<br>' + $cell.PreviousTime + ' &#8594; ' + $cell.NewTime)
+                }
+                if ($cell.TargetRole) {
+                    [void]$html.Append('<br><strong>' + $cell.TargetRole + '</strong> ' + $cell.TargetDomainName + '\' + $cell.TargetUserName)
+                    [void]$html.Append('<small>' + $cell.TargetSid + ' ' + $cell.TargetSidComparison + '</small>')
+                }
+                if ($cell.MemberSid) {
+                    [void]$html.Append('<br>Member ' + $cell.MemberName + '<small>' + $cell.MemberSid + ' ' + $cell.MemberSidComparison + '</small>')
+                }
+                if ($cell.TargetLogonId) { [void]$html.Append('<small>Related logon ID ' + $cell.TargetLogonId + '</small>') }
+                if ($cell.SessionName -or $cell.SessionId) { [void]$html.Append('<small>Session ' + $cell.SessionName + ' ' + $cell.SessionId + '</small>') }
+                if ($cell.ClientName -or $cell.ClientAddress) { [void]$html.Append('<small>Client ' + $cell.ClientName + ' ' + $cell.ClientAddress + '</small>') }
+                if ($cell.PrivilegeList) { [void]$html.Append('<small>Assigned ' + $cell.PrivilegeList + '</small>') }
+                if ($cell.ObjectName) { [void]$html.Append('<br>' + $cell.ObjectName) }
+                if ($cell.CandidateObjectName) {
+                    [void]$html.Append('<br><strong>Possible path from record ' + $cell.RelatedRecordId + '</strong><br>' + $cell.CandidateObjectName)
+                }
+                if ($cell.AccessRights) { [void]$html.Append('<small>' + $cell.AccessMask + ' &middot; ' + $cell.AccessRights + '</small>') }
+                if ($cell.ProcessName) {
+                    [void]$html.Append('<small>' + $cell.ProcessName + ' &middot; PID ' + $cell.ProcessId + ' &middot; handle ' + $cell.HandleId + '</small>')
+                }
+                if ($cell.DeviceClassHint) {
+                    [void]$html.Append('<br>' + $cell.DeviceClassHint + '<br>' + $cell.DeviceDescription + '<small>' + $cell.DeviceId + '</small>')
+                    [void]$html.Append('<small>' + $cell.ClassName + ' ' + $cell.ClassId + '</small>')
+                }
+                [void]$html.Append('<small>' + $cell.Schema + ' ' + $cell.PayloadIssue + '</small></td>')
+                [void]$html.Append('<td>' + $cell.Computer + ' / ' + $cell.Channel + '<br>' + $cell.Provider + ' ' + $cell.EventId + ' v' + $cell.Version + ' / record ' + $cell.RecordId)
+                [void]$html.AppendLine('<small>' + $cell.Source + ' / ' + $cell.SourceStatus + '<br>' + $cell.EvidenceFile + ' / ' + $cell.EvidenceIntegrity + '<br>' + $cell.EvidenceSHA256 + '</small></td></tr>')
+            }
+            [void]$html.AppendLine('</tbody></table>')
+        } else {
+            [void]$html.AppendLine('<p>No candidate events. Check source coverage before drawing conclusions.</p>')
+        }
+        [void]$html.AppendLine('<h2>Coverage</h2>')
+        if ($gaps.Count) {
+            [void]$html.AppendLine('<p class="attention">Review source failures or schema limitations listed below and in review.csv.</p>')
+        }
+        if ($Coverage.Count) {
+            $table = $Coverage | Select-Object Source,Kind,Status,AcquisitionStatus,IntegrityStatus,Records,Matches,Unsupported,FileReviewStatus,FileReviewIssue,Error | ConvertTo-Html -Fragment
+            [void]$html.AppendLine(($table -join [Environment]::NewLine))
+        } else {
+            [void]$html.AppendLine('<p class="attention">No sources selected.</p>')
+        }
+        [void]$html.AppendLine('</body></html>')
+        $writer.WriteLine($html.ToString())
+    } finally { if ($writer) { $writer.Close() } else { $stream.Close() } }
+    New-Row @{ActorCounts=$counts; CoverageFlags=$gaps.Count; MappingGaps=$mappingGaps; ReviewItems=$review.Count; FileCandidates=$files; DeviceCandidates=$devices;
+        ActivityCandidates=$activities.Count; ActivityCounts=$activityCounts; ChannelRecordCounts=$channelCounts; ProcessCreationSkipped=$processSkipped; ScriptMetadataSkipped=$scriptSkipped}
+}
+
+=== END FILE src/Review.ps1 ===
+
+=== BEGIN FILE src/AccountEvents.ps1 ===
+# The caller supplies named EventData from a Security-Auditing event. Group
+# members and account targets must never fill in a missing subject.
+function Get-AccountEvent($Id, $Version, $Fields, $System, $Ns) {
+    $category = 'AccountChange'
+    $required = @('SubjectUserSid','SubjectUserName','SubjectDomainName','SubjectLogonId')
+    switch ($Id) {
+        '4720' { $summary = 'User account created' }
+        '4722' { $summary = 'Account enabled' }
+        '4724' { $summary = 'Password reset attempt (outcome unknown)' }
+        '4725' { $summary = 'Account disabled' }
+        '4726' { $summary = 'User account deleted' }
+        '4732' {
+            $summary = 'Member added to'
+            $category = 'LocalGroup'
+        }
+        '4733' {
+            $summary = 'Member removed from'
+            $category = 'LocalGroup'
+        }
+        '4672' {
+            $summary = 'Special privileges assigned at logon. Use is unconfirmed.'
+            $category = 'Privileges'
+        }
+        default { return $null }
+    }
+    if ($Version -cne '0') {
+        return New-Row @{
+            Category = $category
+            Summary = 'Security event ' + $Id + ' candidate'
+            Schema = 'UnsupportedSchema'
+            PayloadIssue = 'Missing or unsupported event version'
+        }
+    }
+
+    if ($category -eq 'Privileges') {
+        $required += 'PrivilegeList'
+    } else {
+        $required += @('TargetUserName','TargetDomainName','TargetSid')
+    }
+    if ($category -eq 'LocalGroup') {
+        $required += @('MemberSid','MemberName')
+        if ($Fields['TargetSid'] -ceq 'S-1-5-32-544') {
+            $summary += ' built-in Administrators group'
+        } else {
+            $summary += ' local security group'
+        }
+    }
+
+    $issues = @()
+    foreach ($name in $required) {
+        $value = [string]$Fields[$name]
+        # Windows commonly records "-" for a local member's distinguished name.
+        if (-not $value.Trim() -or ($value.Trim() -eq '-' -and $name -ne 'MemberName')) {
+            $issues += 'Missing or unusable ' + $name
+        } elseif ($name -like '*Sid') {
+            # Parse only. Service and group SIDs are valid here. Never resolve a name.
+            $sid = $value -as [System.Security.Principal.SecurityIdentifier]
+            if ($null -eq $sid -or $sid.Value -cne $value -or $value -eq 'S-1-0-0') {
+                $issues += 'Invalid ' + $name
+            }
+        } elseif ($name -eq 'SubjectLogonId' -and $value -notmatch '\A0x[0-9a-f]{1,16}\z') {
+            $issues += 'Invalid SubjectLogonId'
+        }
+    }
+
+    # Only 4724 can be a failure audit among these events.
+    $outcome = Get-AuditKeywordOutcome $System $Ns
+    if ($outcome -eq 'Invalid' -or ($outcome -eq 'Failure' -and $Id -ne '4724')) {
+        $issues += 'Invalid or conflicting audit outcome in Keywords'
+    } elseif ($Id -eq '4724' -and $outcome -eq 'Failure') {
+        $summary = 'Password reset attempt (audit failure)'
+    } elseif ($Id -eq '4724' -and $outcome -eq 'Success') {
+        $summary = 'Password reset attempt (audit success)'
+    }
+    $schema = 'DocumentedFields'
+    if ($issues.Count) {
+        $schema = 'UnsupportedSchema'
+        $summary = 'Unverified candidate - ' + $summary
+    }
+    New-Row @{
+        Category = $category
+        Summary = $summary
+        Schema = $schema
+        PayloadIssue = $issues -join '. '
+    }
+}
+
+=== END FILE src/AccountEvents.ps1 ===
+
+=== BEGIN FILE src/AuditEvents.ps1 ===
+# Security event version 0. Eventlog payloads report log health without an actor.
+function Get-AuditIntegrityEvent($Provider, $Id, $Version, $Doc, $Ns) {
+    $policy = $Provider -eq 'Microsoft-Windows-Security-Auditing' -and $Id -eq '4719'
+    if (-not $policy -and ($Provider -ne 'Microsoft-Windows-Eventlog' -or @('1100','1104','1105','1108') -notcontains $Id)) {
+        return $null
+    }
+
+    $channels = $Doc.SelectNodes('/e:Event/e:System/e:Channel', $Ns)
+    if ($channels.Count -eq 1 -and $channels[0].InnerText -and $channels[0].InnerText -ne 'Security') {
+        return $null
+    }
+
+    $category = 'LogIntegrity'
+    $required = @()
+    switch ($Id) {
+        '4719' {
+            $category = 'AuditPolicy'
+            $summary = 'System audit policy change'
+            $container = 'e:EventData'
+            $required = @('SubjectUserSid','SubjectUserName','SubjectDomainName','SubjectLogonId',
+                          'CategoryId','SubcategoryId','SubcategoryGuid','AuditPolicyChanges')
+        }
+        '1100' {
+            $summary = 'Windows Event Log service shutdown'
+            $container = 'e:UserData/c:ServiceShutdown'
+        }
+        '1104' {
+            $summary = 'Security log full'
+            $container = 'e:UserData/c:FileIsFull'
+        }
+        '1105' {
+            $summary = 'Automatic Security log backup'
+            $container = 'e:UserData/c:AutoBackup'
+            $required = @('Channel','BackupPath')
+        }
+        '1108' {
+            $summary = 'Event logging service processing error'
+            $container = 'e:UserData/c:EventProcessingFailure'
+            $required = @('ErrorCode','EventID','PublisherID')
+        }
+    }
+    $result = New-Row @{
+        Category = $category
+        Summary = $summary + ' candidate'
+        Schema = 'UnsupportedSchema'
+        PayloadIssue = ''
+        SubjectUserSid = ''
+        SubjectUserName = ''
+        SubjectDomainName = ''
+        SubjectLogonId = ''
+    }
+    if ($Version -cne '0') {
+        $result.PayloadIssue = 'Missing or unsupported event version'
+        return $result
+    }
+    if ($channels.Count -ne 1 -or $channels[0].InnerText -ne 'Security') {
+        $result.PayloadIssue = 'Missing or ambiguous Security channel'
+        return $result
+    }
+    $containers = $Doc.SelectNodes('/e:Event/e:EventData | /e:Event/e:UserData', $Ns)
+    $payload = $Doc.SelectNodes('/e:Event/' + $container, $Ns)
+    if ($containers.Count -ne 1 -or $payload.Count -ne 1) {
+        $result.PayloadIssue = 'Expected one ' + $container + ' element'
+        return $result
+    }
+
+    $fields = @{}
+    $issues = @()
+    foreach ($name in $required) {
+        $path = 'c:' + $name
+        if ($policy) { $path = "e:Data[@Name='$name']" }
+        if ($name -eq 'ErrorCode') { $path = 'c:Error' }
+        $nodes = $payload[0].SelectNodes($path, $Ns)
+        $value = ''
+        if ($nodes.Count -eq 1 -and -not $nodes[0].SelectSingleNode('*')) {
+            $value = [string]$nodes[0].InnerText
+            if ($name -eq 'ErrorCode') { $value = $nodes[0].GetAttribute('Code') }
+        }
+        if (-not $value.Trim()) {
+            $issues += 'Missing, duplicate or unusable ' + $name
+        } else {
+            $fields[$name] = $value
+        }
+    }
+    if ($issues.Count) {
+        $result.PayloadIssue = $issues -join '. '
+        return $result
+    }
+
+    if ($policy) {
+        # Keep the original resource tokens until their meanings are validated by build.
+        if ($fields.AuditPolicyChanges -notmatch '^\s*%%[0-9]+(\s*,\s*%%[0-9]+)*\s*$') {
+            $result.PayloadIssue = 'Unrecognized AuditPolicyChanges format'
+            return $result
+        }
+        if ($fields.SubcategoryGuid -notmatch '^\{[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\}$') {
+            $result.PayloadIssue = 'Invalid SubcategoryGuid'
+            return $result
+        }
+        $summary += ' for ' + $fields.SubcategoryGuid + ' (change codes ' + $fields.AuditPolicyChanges + ')'
+        $result.SubjectUserSid = $fields.SubjectUserSid
+        $result.SubjectUserName = $fields.SubjectUserName
+        $result.SubjectDomainName = $fields.SubjectDomainName
+        $result.SubjectLogonId = $fields.SubjectLogonId
+    } elseif ($Id -eq '1105' -and $fields.Channel -ne 'Security') {
+        $result.PayloadIssue = 'Unexpected AutoBackup channel'
+        return $result
+    } elseif ($Id -eq '1108') {
+        if ($fields.ErrorCode -notmatch '^[0-9]+$' -or $fields.EventID -notmatch '^[0-9]+$') {
+            $result.PayloadIssue = 'Invalid ErrorCode or EventID'
+            return $result
+        }
+        $summary += ' for ' + $fields.PublisherID + ' event ' + $fields.EventID + ' (error ' + $fields.ErrorCode + ')'
+    }
+    $result.Schema = 'DocumentedFields'
+    $result.Summary = $summary
+    return $result
+}
+
+=== END FILE src/AuditEvents.ps1 ===
+
+=== BEGIN FILE src/AutomationEvents.ps1 ===
+# Service image fields can include arbitrary command arguments. Return only
+# an explicit executable token, without expanding variables or probing paths.
+function Get-SafeServiceImage([string]$Value) {
+    if ($Value -match '\A[ \t]*"([^"]+)"(?:[ \t]|\z)') {
+        $image = $matches[1]
+    } elseif ($Value -match '\A[ \t]*([^\s"]+)(?:[ \t]|\z)') {
+        $image = $matches[1]
+    } else { return '' }
+    if ($image -notmatch '\A(?:[a-z]:\\|%[a-z0-9_()]+%\\|\\SystemRoot\\|\\\\[\p{L}\p{Nd}._-]+\\)[^\p{Cc}<>:"/|?*]+\.(?:exe|sys|com)\z' -or
+        $image -match '\.(?:exe|sys|com)\s') {
+        return ''
+    }
+    return $image
+}
+
+# Only the recorded subject requested the operation. The new process's
+# target token, a configured service account and task principals are distinct.
+function Get-AutomationEvent($Id,$Version,$Fields,$System,$Ns) {
+    $category = 'ScheduledTask'
+    $versions = @('0','1')
+    switch ($Id) {
+        '4688' { $category = 'ProcessCreation'; $summary = 'Process created'; $versions += '2' }
+        '4697' { $category = 'ServiceInstall'; $summary = 'Service installed' }
+        '4698' { $summary = 'Scheduled task created' }
+        '4699' { $summary = 'Scheduled task deleted' }
+        '4700' { $summary = 'Scheduled task enabled' }
+        '4701' { $summary = 'Scheduled task disabled' }
+        '4702' { $summary = 'Scheduled task updated' }
+        default { return $null }
+    }
+    $result = New-Row @{
+        Category=$category; Summary=('Security event ' + $Id + ' candidate')
+        Schema='UnsupportedSchema'; PayloadIssue=''; SubjectPath=''
+        ActivityObject=''; ActivityDetail=''; ActivityOutcome=''
+    }
+    if ($versions -cnotcontains $Version) {
+        $result.PayloadIssue = 'Missing or unsupported event version'
+        return $result
+    }
+
+    $required = @('SubjectUserSid','SubjectUserName','SubjectDomainName','SubjectLogonId')
+    $issues = @()
+    $outcome = Get-AuditKeywordOutcome $System $Ns
+    if ($outcome -ne 'Missing' -and $outcome -ne 'Success') {
+        $issues += 'Invalid or conflicting audit Keywords'
+    }
+    if ($category -eq 'ProcessCreation') {
+        $required += @('NewProcessId','NewProcessName','TokenElevationType','ProcessId')
+        # Withhold apparent arguments or nested command syntax when a
+        # malformed record supplies them inside process image fields.
+        foreach ($name in @('NewProcessName','ParentProcessName')) {
+            if ($Fields[$name] -match '[\p{Cc}"<>|?*/]|\.(?:exe|com|scr)\s') { $issues += 'Invalid ' + $name }
+        }
+        # CommandLine can be empty or absent. Never read or reproduce it.
+        if ($Version -ceq '2') {
+            $required += @('TargetUserSid','TargetLogonId','MandatoryLabel')
+            if ($Fields['TargetUserSid'] -cne 'S-1-0-0') {
+                $required += @('TargetUserName','TargetDomainName')
+            }
+            if ($Fields.ContainsKey('ParentProcessName') -and $null -eq $Fields['ParentProcessName']) {
+                $issues += 'Invalid ParentProcessName'
+            }
+        } elseif ($Fields.ContainsKey('TargetUserSid') -or $Fields.ContainsKey('ParentProcessName') -or $Fields.ContainsKey('MandatoryLabel')) {
+            $issues += 'Unexpected version 2 process fields'
+        }
+    } elseif ($category -eq 'ServiceInstall') {
+        $required += @('ServiceName','ServiceFileName','ServiceType','ServiceStartType')
+        # Driver services need not have a configured service account.
+        $driver = $Fields['ServiceType'] -match '\A0x0*[128]\z'
+        if (!$driver) { $required += 'ServiceAccount' }
+    } else {
+        $required += 'TaskName'
+        # Task definitions are opaque text in the event, never parsed or run.
+        if ($Id -eq '4702') { $required += 'TaskContentNew' }
+        else { $required += 'TaskContent' }
+    }
+    if ($category -ne 'ProcessCreation' -and $Version -ceq '1') {
+        # The local Windows 11 provider template for 4697 v1 has the same
+        # three client process fields as the v1 task events. Only the task
+        # templates also include RPC locality and FQDN.
+        $required += @('ClientProcessStartKey','ClientProcessId','ParentProcessId')
+        if ($category -eq 'ScheduledTask') {
+            $required += 'RpcCallClientLocality'
+            # An empty or placeholder FQDN carries no reliable host identity.
+            if ($null -eq $Fields['FQDN']) { $issues += 'Missing or invalid FQDN' }
+        }
+    }
+
+    foreach ($name in $required) {
+        $value = [string]$Fields[$name]
+        if (!$value.Trim() -or $value.Trim() -eq '-') {
+            $issues += 'Missing or unusable ' + $name
+        } elseif ($name -eq 'SubjectUserSid' -or $name -eq 'TargetUserSid') {
+            $sid = $value -as [System.Security.Principal.SecurityIdentifier]
+            if ($null -eq $sid -or $sid.Value -cne $value -or
+                ($name -eq 'SubjectUserSid' -and $value -eq 'S-1-0-0')) {
+                $issues += 'Invalid ' + $name
+            }
+        } elseif (@('SubjectLogonId','TargetLogonId','NewProcessId','ProcessId') -contains $name) {
+            if ($value -notmatch '\A0x[0-9a-f]{1,16}\z') { $issues += 'Invalid ' + $name }
+        } elseif ($name -eq 'MandatoryLabel' -and $value -cnotmatch '\AS-1-16-[0-9]{1,10}\z') {
+            $issues += 'Invalid MandatoryLabel'
+        } elseif ($name -eq 'TokenElevationType' -and $value -cnotmatch '\A%%193[678]\z') {
+            $issues += 'Invalid TokenElevationType'
+        } elseif ($name -eq 'ServiceType' -and $value -notmatch '\A0x[0-9a-f]{1,8}\z') {
+            $issues += 'Invalid ServiceType'
+        } elseif ($name -eq 'ServiceStartType' -and $value -notmatch '\A(?:0x0*)?[0-4]\z') {
+            $issues += 'Invalid ServiceStartType'
+        } elseif ($name -eq 'TaskName' -and $value -cnotmatch '\A\\[^\p{Cc}]+\z') {
+            $issues += 'Invalid TaskName'
+        } elseif ($name -eq 'ClientProcessStartKey') {
+            if ($value -cnotmatch '\A[0-9]{1,20}\z' -or $null -eq ($value -as [uint64])) {
+                $issues += 'Invalid ClientProcessStartKey'
+            }
+        } elseif (@('ClientProcessId','ParentProcessId','RpcCallClientLocality') -contains $name) {
+            if ($value -cnotmatch '\A[0-9]{1,10}\z' -or [long]$value -gt [uint32]::MaxValue) {
+                $issues += 'Invalid ' + $name
+            }
+        }
+    }
+    if ($issues.Count) {
+        $result.PayloadIssue = $issues -join '. '
+        return $result
+    }
+
+    $result.SubjectPath = 'EventData'
+    $result.Schema = 'DocumentedFields'
+    $result.Summary = $summary
+    $result.ActivityOutcome = 'Success audit'
+    if ($outcome -eq 'Missing') { $result.ActivityOutcome = 'Audit keywords absent' }
+    if ($category -eq 'ProcessCreation') {
+        $result.ActivityObject = [string]$Fields['NewProcessName']
+        $detail = 'PID ' + $Fields['NewProcessId'] + '. Creator PID ' + $Fields['ProcessId']
+        if ($Version -ceq '2' -and $Fields['ParentProcessName'] -and $Fields['ParentProcessName'] -ne '-') {
+            $detail += '. Creator image ' + $Fields['ParentProcessName']
+        }
+    } elseif ($category -eq 'ServiceInstall') {
+        $result.ActivityObject = [string]$Fields['ServiceName']
+        $image = Get-SafeServiceImage $Fields['ServiceFileName']
+        $detail = 'Image withheld'
+        if ($image) { $detail = 'Image ' + $image }
+        $detail += '. Type ' + $Fields['ServiceType'] + '. Start type ' + $Fields['ServiceStartType']
+        if (!$driver) { $detail += '. Configured service account ' + $Fields['ServiceAccount'] }
+    } else {
+        $result.ActivityObject = [string]$Fields['TaskName']
+        $detail = 'Task execution unconfirmed'
+    }
+    if ($category -ne 'ProcessCreation' -and $Version -ceq '1') {
+        $detail += '. Client PID ' + $Fields['ClientProcessId'] + '. Parent PID ' + $Fields['ParentProcessId']
+    }
+    $result.ActivityDetail = $detail
+    return $result
+}
+
+=== END FILE src/AutomationEvents.ps1 ===
+
+=== BEGIN FILE src/ControlEvents.ps1 ===
+# The firewall rule records have no initiating subject. Defender detection
+# and remediation users and the provider's execution SID are not that subject.
+function Get-ControlEvent($Id,$Version,$Fields,$System,$Ns,$Provider,$Channel) {
+    if ($Provider -ceq 'Microsoft-Windows-Security-Auditing' -and $Channel -ceq 'Security' -and
+        @('4946','4947','4948') -ccontains $Id) {
+        $category = 'Firewall'
+        $required = @('ProfileChanged','RuleId','RuleName')
+    } elseif ($Provider -ceq 'Microsoft-Windows-Windows Defender' -and
+        $Channel -ceq 'Microsoft-Windows-Windows Defender/Operational' -and
+        @('1116','1117','5007') -ccontains $Id) {
+        $category = 'Defender'
+        if ($Id -eq '5007') {
+            $required = @('Old Value','New Value')
+        } else {
+            $required = @('Threat ID','Threat Name')
+            if ($Id -eq '1117') { $required += @('Action ID','Action Name','Error Code') }
+        }
+    } else { return $null }
+
+    $result = New-Row @{
+        Category=$category; Schema='UnsupportedSchema'; Summary=($category + ' event ' + $Id + ' candidate')
+        PayloadIssue=''; SubjectPath=''; ActivityObject=''; ActivityDetail=''; ActivityOutcome=''
+    }
+    if ($Version -cne '0') {
+        $result.PayloadIssue = 'Missing or unsupported event version'
+        return $result
+    }
+    $issues = @()
+    foreach ($name in $required) {
+        $value = [string]$Fields[$name]
+        if (!$value.Trim() -or $value.Trim() -eq '-') {
+            $issues += 'Missing or unusable ' + $name
+        } elseif (@('Action ID','Threat ID') -contains $name -and $value -cnotmatch '\A[0-9]{1,20}\z') {
+            $issues += 'Invalid ' + $name
+        } elseif ($name -eq 'Error Code' -and $value -notmatch '\A(?:0x[0-9a-f]{1,8}|-?[0-9]{1,10})\z') {
+            $issues += 'Invalid Error Code'
+        }
+    }
+    if ($category -eq 'Firewall') {
+        $outcome = Get-AuditKeywordOutcome $System $Ns
+        if ($outcome -ne 'Missing' -and $outcome -ne 'Success') {
+            $issues += 'Invalid or conflicting audit Keywords'
+        }
+    }
+    if ($issues.Count) {
+        $result.PayloadIssue = $issues -join '. '
+        return $result
+    }
+
+    $result.Schema = 'DocumentedFields'
+    if ($category -eq 'Firewall') {
+        $action = switch ($Id) {
+            '4946' { 'added' }
+            '4947' { 'modified' }
+            '4948' { 'deleted' }
+        }
+        $result.Summary = 'Windows Firewall rule ' + $action
+        $result.ActivityOutcome = 'Rule ' + $action + '. Effective access requires review.'
+        # Rule IDs are Unicode strings and rule names can contain paths.
+        # Display only canonical GUIDs and known profiles. Localized or
+        # free-form labels remain in the evidence without affecting detection.
+        $result.ActivityObject = 'Firewall rule ID in restricted evidence'
+        $guid = $Fields['RuleId'] -as [Guid]
+        if ($null -ne $guid -and $guid -ne [Guid]::Empty -and
+            ($Fields['RuleId'] -eq $guid.ToString('B') -or $Fields['RuleId'] -eq $guid.ToString('D'))) {
+            $result.ActivityObject = 'Rule ' + $guid.ToString('B')
+        }
+        $profiles = $Fields['ProfileChanged']
+        $result.ActivityDetail = 'Check the profile and rule name in restricted evidence.'
+        if ($profiles -cmatch '\A(?:All|(?:Domain|Private|Public)(?:, ?(?:Domain|Private|Public)){0,2})\z') {
+            $result.ActivityDetail = 'Profiles ' + $profiles
+        }
+    } elseif ($Id -eq '5007') {
+        $result.Summary = 'Defender configuration changed'
+        $result.ActivityObject = 'Defender settings'
+        $result.ActivityDetail = 'Compare old and new values in restricted evidence.'
+        $result.ActivityOutcome = 'Verify expected maintenance and policy changes.'
+    } else {
+        $result.ActivityObject = 'Threat ID ' + $Fields['Threat ID']
+        $details = @()
+        if ($Fields['Severity ID'] -cmatch '\A[0-9]{1,5}\z') { $details += 'Severity ID ' + $Fields['Severity ID'] }
+        $guid = $Fields['Detection ID'] -as [Guid]
+        if ($null -ne $guid -and $guid -ne [Guid]::Empty) { $details += 'Detection ' + $guid.ToString('B') }
+        $result.ActivityDetail = $details -join '. '
+        if ($Id -eq '1116') {
+            $result.Summary = 'Defender threat detection'
+            $result.ActivityOutcome = 'Detection only. Check for subsequent action.'
+        } else {
+            $result.Summary = 'Defender action recorded'
+            # The action and a zero error code do not establish remediation.
+            # These labels are display-only. Never infer status from language.
+            $action = 'Action ID ' + $Fields['Action ID']
+            $label = $Fields['Action Name']
+            if (@('Clean','Quarantine','Remove','Allow','User defined','No action','None','Block') -ccontains $label) {
+                $action += ' (' + $label + ')'
+            }
+            $result.ActivityOutcome = $action + '. Error code ' + $Fields['Error Code'] + '. Remediation unconfirmed.'
+        }
+    }
+    return $result
+}
+
+=== END FILE src/ControlEvents.ps1 ===
+
+=== BEGIN FILE src/DesktopPolicy.ps1 ===
+# Resolve each record against the computer that wrote it. Comparisons are
+# ordinal, case-insensitive and offline. A short name is never expanded.
+function Test-EventComputerName([string]$Name) {
+    return ($Name.Length -le 253 -and $Name -cmatch '\A[\p{L}\p{Nd}_-]+(?:\.[\p{L}\p{Nd}_-]+)*\z')
+}
+
+function Read-DesktopPolicy([string]$Path, [string]$ExpectedSHA256) {
+    $full = Get-FullFileSystemPath $Path
+    Assert-NoRedirectingAncestors $full
+    # Hash the exact bytes parsed, even if the file is replaced later.
+    $bytes = [IO.File]::ReadAllBytes($full)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $digest = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','').ToLowerInvariant() }
+    finally { $sha.Clear() }
+    if ($ExpectedSHA256 -and $digest -ne $ExpectedSHA256) {
+        throw 'The desktop IT map changed after preview. Verify the file and preview again.'
+    }
+    $utf8 = New-Object Text.UTF8Encoding($false,$true)
+    $lines = $utf8.GetString($bytes).TrimStart([char]0xfeff) -split '\r\n|\n|\r'
+    $byComputer = New-Object Collections.Hashtable ([StringComparer]::OrdinalIgnoreCase)
+    $usedSids = @{}
+    # Only two scalar fields are permitted. CSV imports that silently discard
+    # extra columns or duplicate headers could misidentify a computer.
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        $line = $lines[$i]
+        if ($i -gt 0 -and !$line.Trim()) { continue }
+        $parts = $line.Split(',')
+        if ($parts.Count -ne 2) { throw ('Expected two IT map columns on line ' + ($i+1)) }
+        for ($j = 0; $j -lt 2; $j++) {
+            $field = $parts[$j].Trim()
+            if ($field -cmatch '\A"([^"]*)"\z') { $field = $matches[1] }
+            $parts[$j] = $field
+        }
+        if (!$i) {
+            if ($parts[0] -cne 'Computer' -or $parts[1] -cne 'CompanyITAdminSid') {
+                throw 'The IT map header must be Computer,CompanyITAdminSid.'
+            }
+            continue
+        }
+        $computer = $parts[0]
+        $sid = $parts[1]
+        if (!(Test-EventComputerName $computer) -or !$sid) { throw ('Invalid computer or empty IT SID on line ' + ($i+1)) }
+        Assert-CompanyITAdminSid $sid
+        if ($byComputer.ContainsKey($computer)) { throw ('Duplicate computer in the IT map on line ' + ($i+1)) }
+        if ($usedSids.ContainsKey($sid)) { throw ('Local IT SID repeated for multiple computers on line ' + ($i+1)) }
+        $byComputer.Add($computer,$sid)
+        $usedSids.Add($sid,$true)
+    }
+    if (!$byComputer.Count) { throw 'The desktop IT map has no configured computers.' }
+    New-Row @{Path=$full; SHA256=$digest; ByComputer=$byComputer}
+}
+
+=== END FILE src/DesktopPolicy.ps1 ===
+
+=== BEGIN FILE src/DeviceEvents.ps1 ===
+# Security 6416 describes device registration. A user of the device cannot
+# be inferred from the registration subject or a nearby logon.
+$script:DeviceBaseFields = @('ClassId','VendorIds','CompatibleIds','LocationInformation')
+$script:DeviceV1Fields = @('DeviceId','DeviceDescription','ClassName')
+$script:DeviceColumns = $script:DeviceBaseFields + $script:DeviceV1Fields + @('DeviceClassHint')
+
+function Get-DeviceEvent($Id,$Version,$Fields,$System,$Ns) {
+    if ($Id -ne '6416') { return $null }
+    $issues = @()
+    if (@('0','1') -cnotcontains $Version) {
+        $issues += 'Missing or unsupported event version'
+    } else {
+        $required = @('SubjectUserSid','SubjectUserName','SubjectDomainName','SubjectLogonId') + $script:DeviceBaseFields
+        if ($Version -ceq '1') {
+            $required += $script:DeviceV1Fields
+        } else {
+            foreach ($name in $script:DeviceV1Fields) {
+                if ($Fields.ContainsKey($name)) { $issues += 'Unexpected version 1 field ' + $name }
+            }
+        }
+        foreach ($name in $required) {
+            $value = [string]$Fields[$name]
+            # A present but empty list or location carries no identifying information.
+            $optionalValue = @('VendorIds','CompatibleIds','LocationInformation') -contains $name
+            if ($null -eq $Fields[$name] -or (!$optionalValue -and (!$value.Trim() -or $value.Trim() -eq '-'))) {
+                $issues += 'Missing or unusable ' + $name
+            } elseif ($name -eq 'SubjectUserSid') {
+                $sid = $value -as [System.Security.Principal.SecurityIdentifier]
+                if ($null -eq $sid -or $sid.Value -cne $value -or $value -eq 'S-1-0-0') {
+                    $issues += 'Invalid SubjectUserSid'
+                }
+            } elseif ($name -eq 'SubjectLogonId' -and $value -notmatch '\A0x[0-9a-f]{1,16}\z') {
+                $issues += 'Invalid SubjectLogonId'
+            } elseif ($name -eq 'ClassId') {
+                $guid = $value -as [Guid]
+                if ($null -eq $guid -or $guid -eq [Guid]::Empty -or
+                    ($value -ne $guid.ToString('B') -and $value -ne $guid.ToString('D'))) {
+                    $issues += 'Invalid ClassId'
+                }
+            }
+        }
+        if (@('Failure','Invalid') -contains (Get-AuditKeywordOutcome $System $Ns)) {
+            $issues += 'Invalid or conflicting audit outcome in Keywords'
+        }
+    }
+    $schema = 'DocumentedFields'
+    $summary = 'External device recognized. File transfer is unconfirmed.'
+    if ($issues.Count) {
+        $schema = 'UnsupportedSchema'
+        $summary = 'Unverified device recognition candidate'
+    }
+    New-Row @{Category='DeviceRecognition'; Summary=$summary; Schema=$schema; PayloadIssue=($issues -join '. ')}
+}
+
+function Set-DeviceDetails($Values,$Fields) {
+    foreach ($name in $script:DeviceColumns) { $Values[$name] = '' }
+    if ($Values.Category -ne 'DeviceRecognition') { return }
+    if ($Values.Schema -ne 'DocumentedFields') {
+        # The envelope check can invalidate an otherwise complete payload.
+        $Values.Summary = 'Unverified device recognition candidate'
+        return
+    }
+    $Values.SubjectRole = 'Device registration account'
+    $copy = $script:DeviceBaseFields
+    if ($Values.Version -ceq '1') { $copy += $script:DeviceV1Fields }
+    foreach ($name in $copy) { $Values[$name] = [string]$Fields[$name] }
+
+    # Class GUIDs avoid relying on localized descriptions. Disk drives can
+    # be fixed, and a USB peripheral need not be a storage device.
+    $Values.DeviceClassHint = switch ($Values.ClassId.Trim('{}')) {
+        '4d36e967-e325-11ce-bfc1-08002be10318' { 'Disk drive' }
+        '4d36e978-e325-11ce-bfc1-08002be10318' { 'Serial or parallel port' }
+        '745a17a0-74d3-11d0-b6fe-00a0c90f57da' { 'Human interface device' }
+        'eec5ad98-8080-425f-922a-dabf3de3f69a' { 'Windows portable device' }
+        '88bae032-5a81-49f0-bc3d-a4ff138216d6' { 'USB device' }
+        default { 'Other device class' }
+    }
+    if ($Values.DeviceId -match '\AUSBSTOR\\\S' -or
+        $Values.VendorIds -match '(?:\A|\s)USBSTOR\\\S' -or $Values.CompatibleIds -match '(?:\A|\s)USBSTOR\\\S') {
+        $Values.DeviceClassHint += ' (USB storage identifier)'
+    }
+}
+
+=== END FILE src/DeviceEvents.ps1 ===
+
+=== BEGIN FILE src/FileEvents.ps1 ===
+# Security 4656/4663, 4660 and 4670 share IDs with other object audits.
+# ObjectName is recorded text for scope comparison. Never resolve it on disk.
+$script:FileColumns = @('ObjectType','ObjectName','HandleId','AccessMask','AccessRights',
+    'ProcessId','ProcessName','AuditOutcome','AuditTask')
+
+# A file and a directory share the same object type and mask. Keep both
+# meanings visible. Use signed 32-bit bits to avoid an overflowing PS2 cast.
+$script:FileAccessBits = @(
+    @(0x1,'ReadData/ListDirectory'), @(0x2,'WriteData/AddFile'),
+    @(0x4,'AppendData/AddSubdirectory'), @(0x8,'ReadEA'), @(0x10,'WriteEA'),
+    @(0x20,'Execute/Traverse'), @(0x40,'DeleteChild'), @(0x80,'ReadAttributes'),
+    @(0x100,'WriteAttributes'), @(0x10000,'DELETE'), @(0x20000,'READ_CONTROL'),
+    @(0x40000,'WRITE_DAC'), @(0x80000,'WRITE_OWNER'), @(0x100000,'SYNCHRONIZE'),
+    @(0x1000000,'ACCESS_SYSTEM_SECURITY'), @(0x2000000,'MAXIMUM_ALLOWED'),
+    @(0x10000000,'GENERIC_ALL'), @(0x20000000,'GENERIC_EXECUTE'),
+    @(0x40000000,'GENERIC_WRITE'), @([int]::MinValue,'GENERIC_READ')
+)
+function Get-FileAccessRights([string]$Mask) {
+    $remaining = [Convert]::ToInt32($Mask.Substring(2),16)
+    if (!$remaining) { return 'No access bits set' }
+    $rights = @()
+    foreach ($bit in $script:FileAccessBits) {
+        if ($remaining -band $bit[0]) {
+            $rights += $bit[1]
+            $remaining = $remaining -bxor $bit[0]
+            if (!$remaining) { break }
+        }
+    }
+    if ($remaining) { $rights += ('Unknown bits 0x{0:X}' -f $remaining) }
+    return $rights -join ', '
+}
+
+function Get-FileAuditEvent($Id,$Version,$Fields,$System,$Ns) {
+    $result = New-Row @{
+        Category='FileAudit'; Schema='UnsupportedSchema'; PayloadIssue=''
+        Summary=('Security event ' + $Id + ' object audit candidate')
+        AuditOutcome='Unknown'; AuditTask=''
+    }
+    $hasMask = @('4656','4663') -contains $Id
+    if (!$hasMask -and $Id -ne '4660' -and $Id -ne '4670') { return $null }
+    if ($Version -cne '0' -and !($hasMask -and $Version -ceq '1')) {
+        $result.PayloadIssue = 'Missing or unsupported event version'
+        return $result
+    }
+
+    $issues = @()
+    $required = @('SubjectUserSid','SubjectUserName','SubjectDomainName','SubjectLogonId',
+        'HandleId','ProcessId','ProcessName')
+    if ($Id -eq '4660') {
+        # This schema has neither a name nor a type, even for file deletions.
+        if ($Fields.ContainsKey('ObjectName') -or $Fields.ContainsKey('ObjectType')) {
+            $issues += 'Unexpected ObjectName or ObjectType on unnamed deletion'
+        }
+    } else {
+        $required += @('ObjectType','ObjectName')
+        if ($hasMask) { $required += 'AccessMask' }
+        else { $required += @('OldSd','NewSd') }
+    }
+    foreach ($name in $required) {
+        $value = [string]$Fields[$name]
+        if (!$value.Trim() -or $value.Trim() -eq '-') {
+            $issues += 'Missing or unusable ' + $name
+        } elseif ($name -eq 'SubjectUserSid') {
+            $sid = $value -as [System.Security.Principal.SecurityIdentifier]
+            if ($null -eq $sid -or $sid.Value -cne $value -or $value -eq 'S-1-0-0') {
+                $issues += 'Invalid SubjectUserSid'
+            }
+        } elseif (@('SubjectLogonId','ProcessId','HandleId') -contains $name) {
+            if ($value -notmatch '\A0x[0-9a-f]{1,16}\z') { $issues += 'Invalid ' + $name }
+        } elseif ($name -eq 'ObjectType' -and $value -cne 'File') {
+            $issues += 'ObjectType is outside file auditing'
+        } elseif ($name -eq 'AccessMask' -and ($value -notmatch '\A0x[0-9a-f]{1,8}\z' -or
+            ($Id -eq '4663' -and $value -match '\A0x0+\z'))) {
+            # A zero mask gives no supported right to identify as used.
+            $issues += 'Invalid or unusable AccessMask'
+        }
+    }
+
+    # Preserve a supplied Task as metadata. The ID alone cannot identify
+    # removable storage or attribute a read or write to a specific device.
+    $tasks = $System.SelectNodes('e:Task',$Ns)
+    if ($tasks.Count) {
+        if ($tasks.Count -ne 1 -or $tasks[0].SelectSingleNode('*') -or
+            $tasks[0].InnerText -notmatch '\A[0-9]{1,5}\z' -or [int]$tasks[0].InnerText -gt 65535) {
+            $issues += 'Invalid or ambiguous Task'
+        } else { $result.AuditTask = $tasks[0].InnerText }
+    }
+    $outcome = Get-AuditKeywordOutcome $System $Ns
+    if ($outcome -eq 'Invalid' -or ($outcome -eq 'Failure' -and $Id -ne '4656')) {
+        $issues += 'Invalid or conflicting audit Keywords'
+    } elseif ($outcome -eq 'Success' -or $outcome -eq 'Failure') {
+        $result.AuditOutcome = $outcome
+    }
+    if ($issues.Count) {
+        $result.PayloadIssue = $issues -join '. '
+        return $result
+    }
+    $result.Schema = 'DocumentedFields'
+    switch ($Id) {
+        '4656' {
+            $result.Summary = 'File handle requested (outcome unknown)'
+            if ($outcome -eq 'Success') { $result.Summary = 'File handle request succeeded. Rights use unconfirmed.' }
+            if ($outcome -eq 'Failure') { $result.Summary = 'File handle request failed' }
+        }
+        '4663' { $result.Summary = 'File access rights used' }
+        '4660' { $result.Summary = 'Object deleted. Windows omitted its name and type.' }
+        '4670' { $result.Summary = 'File permissions changed' }
+    }
+    return $result
+}
+
+function Set-FileAuditDetails($Values,$Fields,$FileEvent) {
+    foreach ($key in $script:FileColumns) { $Values[$key] = '' }
+    if ($Values.Category -ne 'FileAudit') { return }
+    # Retain an unambiguous path for filtering even if another field failed.
+    # A missing or duplicate name stays blank. Never fill it from the process.
+    if ($Values.EventId -ne '4660') {
+        $Values.ObjectName = [string]$Fields['ObjectName']
+        $Values.ObjectType = [string]$Fields['ObjectType']
+    }
+    if ($Values.Schema -ne 'DocumentedFields') {
+        $Values.Summary = 'Security event ' + $Values.EventId + ' object audit candidate'
+        return
+    }
+    foreach ($key in @('HandleId','ProcessId','ProcessName')) { $Values[$key] = [string]$Fields[$key] }
+    $Values.AuditTask = $FileEvent.AuditTask
+    $Values.AuditOutcome = $FileEvent.AuditOutcome
+    if (@('4656','4663') -contains $Values.EventId) {
+        $Values.AccessMask = [string]$Fields['AccessMask']
+        $Values.AccessRights = Get-FileAccessRights $Values.AccessMask
+    }
+}
+
+=== END FILE src/FileEvents.ps1 ===
+
+=== BEGIN FILE src/FileReview.ps1 ===
+# The file rules operate only on copied event records. No ObjectName or
+# ProcessName from a record is passed to any filesystem API.
+$script:FileLinkColumns = @('ApprovedRoot','PathBasis','CandidateObjectName','RelatedRecordId')
+
+function Test-DeletionContext($State,$EventRow) {
+    # A 4660 carries no path. Only consider the last relevant 4663 within
+    # one uninterrupted stretch of the same Security source, in reader order.
+    # The five-second and 32-record limits are conservative review heuristics.
+    $prior = $State.Pending
+    if ($null -eq $prior -or !$EventRow.OrderUnambiguous -or $EventRow.Channel -cne 'Security' -or
+        ![string]::Equals($prior.Computer,$EventRow.Computer,[StringComparison]::OrdinalIgnoreCase) -or
+        $EventRow.RecordId -cnotmatch '\A[1-9][0-9]{0,17}\z' -or
+        [long]$EventRow.RecordId -ne ($State.LastId + 1) -or
+        ([long]$EventRow.RecordId - [long]$prior.RecordId) -gt 32 -or
+        !(Test-AuditTime $EventRow.RecordedTime)) { return $false }
+    $time = [Xml.XmlConvert]::ToDateTimeOffset($EventRow.RecordedTime)
+    if ($time -lt $State.LastTime -or ($time - $State.StartTime).TotalSeconds -gt 5) { return $false }
+    $State.LastTime = $time
+    $State.LastId = [long]$EventRow.RecordId
+    return $true
+}
+
+function Test-ReviewRecord($State,$EventRow,$CoverageRow,$Scope) {
+    if ($EventRow.Channel -ceq 'Security') { $CoverageRow.SecurityRecords++ }
+    if ($EventRow.Category -eq 'DeviceRecognition') { $CoverageRow.DeviceMatches++ }
+    if ($null -ne $State.Pending) {
+        # Break the chain on handle close/reuse, log disruption, restart,
+        # clock changes, other object activity or a missing record.
+        if (@('4658','4690','4608','4609','4616','1100','1102','1108','4689','4634') -contains $EventRow.EventId -or
+            !(Test-DeletionContext $State $EventRow)) { $State.Pending = $null }
+    }
+    if ($EventRow.Category -ne 'FileAudit') { return ($EventRow.Category -ne 'Unrelated') }
+
+    $prior = $State.Pending
+    $State.Pending = $null
+    if ($EventRow.EventId -ne '4660' -and $EventRow.ObjectType.Trim() -and
+        $EventRow.ObjectType.Trim() -ne '-' -and $EventRow.ObjectType -cne 'File') {
+        # Registry, process and kernel object audits share these event IDs.
+        return $false
+    }
+    if ($null -eq $Scope) { $CoverageRow.FileReviewSkipped++; return $false }
+    if (!$Scope.ByComputer.ContainsKey($EventRow.Computer)) {
+        $CoverageRow.FileComputerUnmapped++
+        return $false
+    }
+
+    $basis = 'Recorded'
+    $candidate = ''
+    $related = ''
+    if ($EventRow.EventId -eq '4660') {
+        if ($null -eq $prior -or !$State.Eligible -or $EventRow.Schema -ne 'DocumentedFields' -or
+            $prior.SubjectUserSid -cne $EventRow.SubjectUserSid -or
+            $prior.SubjectLogonId -ne $EventRow.SubjectLogonId -or
+            ($prior.AuditTask -and $EventRow.AuditTask -and $prior.AuditTask -ne $EventRow.AuditTask) -or
+            $prior.ProcessId -ne $EventRow.ProcessId -or $prior.HandleId -ne $EventRow.HandleId -or
+            ![string]::Equals($prior.ProcessName,$EventRow.ProcessName,[StringComparison]::OrdinalIgnoreCase)) {
+            $CoverageRow.UnlinkedDeletes++
+            if ($EventRow.Schema -eq 'UnsupportedSchema') { $CoverageRow.Unsupported++ }
+            return $false
+        }
+        $basis = 'CandidateFrom4663'
+        $candidate = $prior.ObjectName
+        $related = $prior.RecordId
+        $root = $prior.ApprovedRoot
+    } else {
+        if ($EventRow.EventId -eq '4663' -and $EventRow.Schema -eq 'DocumentedFields' -and $EventRow.OrderUnambiguous -and
+            ([Convert]::ToInt32($EventRow.AccessMask.Substring(2),16) -band 0x10000) -and
+            $EventRow.HandleId -notmatch '^0x0+$' -and $EventRow.ProcessId -notmatch '^0x0+$' -and
+            $EventRow.SubjectLogonId -notmatch '^0x0+$' -and
+            $EventRow.RecordId -cmatch '\A[1-9][0-9]{0,17}\z' -and (Test-AuditTime $EventRow.RecordedTime)) {
+            # Competing names for the same still-open handle make the link
+            # ambiguous, even when only one of them is in the approved scope.
+            $State.Conflicting = ($null -ne $prior -and $prior.ProcessId -eq $EventRow.ProcessId -and
+                $prior.HandleId -eq $EventRow.HandleId -and ($State.Conflicting -or
+                ![string]::Equals($prior.ObjectName,$EventRow.ObjectName,[StringComparison]::Ordinal)))
+            $State.Pending = $EventRow
+            $State.Eligible = $false
+            $State.LastId = [long]$EventRow.RecordId
+            $State.StartTime = [Xml.XmlConvert]::ToDateTimeOffset($EventRow.RecordedTime)
+            $State.LastTime = $State.StartTime
+        }
+        if ($EventRow.ObjectType -cne 'File' -or !(Test-ScopedLocalPath $EventRow.ObjectName)) {
+            $CoverageRow.FilePathUnusable++
+            if ($EventRow.Schema -eq 'UnsupportedSchema') { $CoverageRow.Unsupported++ }
+            return $false
+        }
+        $root = Find-FileRoot $Scope $EventRow.Computer $EventRow.ObjectName
+        if (!$root) { $CoverageRow.FileOutsideScope++; return $false }
+        if ($null -ne $State.Pending) { $State.Eligible = !$State.Conflicting }
+    }
+    $EventRow | Add-Member NoteProperty ApprovedRoot $root
+    $EventRow | Add-Member NoteProperty PathBasis $basis
+    $EventRow | Add-Member NoteProperty CandidateObjectName $candidate
+    $EventRow | Add-Member NoteProperty RelatedRecordId $related
+    $CoverageRow.FileMatches++
+    return $true
+}
+
+function Complete-FileReview($Row,$Scope) {
+    # These are scope outcomes, independent of EVTX acquisition and integrity.
+    $issues = @()
+    if (!$Scope) {
+        $Row.FileReviewStatus = 'Disabled'
+        if ($Row.FileReviewSkipped) { $issues += ('No approved path list. Object audits skipped: ' + $Row.FileReviewSkipped) }
+    } else {
+        if ($Row.FileComputerUnmapped) { $issues += ('No folder policy for the recorded computer: ' + $Row.FileComputerUnmapped) }
+        if ($Row.FilePathUnusable) { $issues += ('Missing, ambiguous or unsupported path or object type: ' + $Row.FilePathUnusable) }
+        if ($Row.UnlinkedDeletes) { $issues += ('Unnamed object deletions without a reliable path link: ' + $Row.UnlinkedDeletes) }
+        if ($Row.IntegrityStatus -ne 'Verified' -or $Row.AcquisitionStatus -ne 'Acquired') { $Row.FileReviewStatus = 'Unverified' }
+        elseif ($issues.Count -or $Row.Status -eq 'Partial') { $Row.FileReviewStatus = 'Partial' }
+        elseif (!$Row.Records -and $Row.Status -ne 'NoMatches') { $Row.FileReviewStatus = 'Unreadable' }
+        elseif (!$Row.SecurityRecords) { $Row.FileReviewStatus = 'NoSecurityRecords' }
+        elseif ($Row.FileMatches) { $Row.FileReviewStatus = 'Candidates' }
+        else { $Row.FileReviewStatus = 'NoScopedMatches' }
+    }
+    $Row.FileReviewIssue = $issues -join '. '
+}
+
+=== END FILE src/FileReview.ps1 ===
+
+=== BEGIN FILE src/FileScope.ps1 ===
+# These are names from the source computer. Never resolve them on the collector.
+function Test-ScopedLocalPath([string]$Path) {
+    # Square brackets are ordinary filename characters. Matching is ordinal.
+    if ($Path -cnotmatch '\A[A-Za-z]:\\.' -or
+        $Path.Substring(3) -match '[\p{Cc}<>:"/|?*]') { return $false }
+    if ($Path.EndsWith('\')) { $Path = $Path.Substring(0,$Path.Length-1) }
+    foreach ($part in $Path.Substring(3).Split('\')) {
+        # Reject empty components, dot segments, Win32 aliases and reserved devices.
+        if (!$part -or $part -match '[.\s]\z' -or
+            $part -match '\A(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[0-9\u00b9\u00b2\u00b3]) *(?:\.|\z)') {
+            return $false
+        }
+    }
+    return $true
+}
+
+function Read-FileScope([string]$Path, [string]$ExpectedSHA256) {
+    $full = Get-FullFileSystemPath $Path
+    if ($full -cnotmatch '\A[A-Za-z]:\\') { throw 'Use a local file scope CSV.' }
+    Assert-NoRedirectingAncestors $full
+    $bytes = [IO.File]::ReadAllBytes($full)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $digest = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','').ToLowerInvariant() }
+    finally { $sha.Clear() }
+    if ($ExpectedSHA256 -and ![string]::Equals($digest,$ExpectedSHA256,[StringComparison]::OrdinalIgnoreCase)) {
+        throw 'The file scope changed after preview. Verify the file and preview again.'
+    }
+    $utf8 = New-Object Text.UTF8Encoding($false,$true)
+    $text = $utf8.GetString($bytes)
+    if ($text.Length -and $text[0] -eq [char]0xfeff) { $text = $text.Substring(1) }
+    $lines = $text -split '\r\n|\n|\r'
+    if ($lines[0] -cnotmatch '\A(?:"Computer"|Computer),(?:"Root"|Root)\z') {
+        throw 'The file scope header must be Computer,Root.'
+    }
+    $byComputer = New-Object Collections.Hashtable ([StringComparer]::OrdinalIgnoreCase)
+    $count = 0
+    for ($i = 1; $i -lt $lines.Count; $i++) {
+        if (!$lines[$i]) { continue }
+        # No field can contain a literal quote or newline. Only quoted roots
+        # can contain commas. Whitespace in a path must never be trimmed.
+        if ($lines[$i] -cnotmatch '\A("[^"]*"|[^",]*),("[^"]*"|[^",]*)\z') {
+            throw ('Expected two file scope columns on line ' + ($i+1))
+        }
+        $computer = $matches[1].Trim('"')
+        $folder = $matches[2].Trim('"')
+        if (!(Test-EventComputerName $computer) -or !(Test-ScopedLocalPath $folder)) {
+            throw ('Invalid computer or local folder on file scope line ' + ($i+1))
+        }
+        $folder = $folder.TrimEnd('\')
+        if (!$byComputer.ContainsKey($computer)) {
+            $byComputer.Add($computer,(New-Object Collections.ArrayList))
+        }
+        foreach ($prior in $byComputer[$computer]) {
+            if ([string]::Equals($prior,$folder,[StringComparison]::OrdinalIgnoreCase)) {
+                throw ('Duplicate folder for this computer on file scope line ' + ($i+1))
+            }
+        }
+        [void]$byComputer[$computer].Add($folder)
+        $count++
+    }
+    if (!$count) { throw 'The file scope has no approved folders.' }
+    New-Row @{Path=$full; SHA256=$digest; Count=$count; ByComputer=$byComputer}
+}
+
+function Find-FileRoot($Scope, [string]$Computer, [string]$ObjectName) {
+    if (!$Scope -or !$Scope.ByComputer.ContainsKey($Computer) -or !(Test-ScopedLocalPath $ObjectName)) {
+        return ''
+    }
+    $best = ''
+    foreach ($folder in $Scope.ByComputer[$Computer]) {
+        if ($folder.Length -gt $best.Length -and
+            $ObjectName.StartsWith($folder,[StringComparison]::OrdinalIgnoreCase) -and
+            ($ObjectName.Length -eq $folder.Length -or $ObjectName[$folder.Length] -eq '\')) {
+            $best = $folder
+        }
+    }
+    return $best
+}
+
+=== END FILE src/FileScope.ps1 ===
+
+=== BEGIN FILE src/ReliabilityEvents.ps1 ===
+# Reliability records are context. A publisher SID, a display name in a
+# shutdown request or a process owner cannot identify a human initiator.
+# Payload layouts vary across classic and manifest-based event providers.
+function Get-ReliabilityEvent($Id,$Version,$Fields,$System,$Ns,$Provider,$Channel) {
+    $category = ''
+    $summary = ''
+    $versions = @('0')
+    $object = ''
+    $detail = ''
+    $outcome = ''
+    if ($Channel -ceq 'System') {
+        if ($Provider -eq 'User32' -and $Id -eq '1074') {
+            $category = 'PowerHistory'
+            $summary = 'Shutdown or restart requested'
+            $outcome = 'Completion unconfirmed'
+        } elseif ($Provider -eq 'Microsoft-Windows-Kernel-Power' -and $Id -eq '41') {
+            $category = 'PowerHistory'
+            $summary = 'Startup after an unclean shutdown'
+            $versions = @('1','2','3','4','5','6','7','8','9','10')
+            $outcome = 'Cause unresolved'
+        } elseif ($Provider -eq 'EventLog' -and $Id -eq '6008') {
+            $category = 'PowerHistory'
+            $summary = 'Previous shutdown reported as unexpected'
+            $outcome = 'Cause unresolved'
+        } elseif ($Provider -eq 'Microsoft-Windows-WER-SystemErrorReporting' -and $Id -eq '1001') {
+            $category = 'PowerHistory'
+            $versions = @('0','1')
+            $summary = 'Windows reported a bug check after restart'
+        } elseif ($Provider -eq 'Microsoft-Windows-Kernel-PnP' -and $Id -eq '219') {
+            $category = 'DriverHealth'
+            $summary = 'Driver load warning'
+            $outcome = 'Check for a later successful device start'
+        } elseif ($Provider -eq 'disk' -and @('7','11','51','153','157') -contains $Id) {
+            $category = 'StorageHealth'
+            $summary = switch ($Id) {
+                '7'   { 'Disk media error candidate' }
+                '11'  { 'Disk controller error candidate' }
+                '51'  { 'Disk input or output warning' }
+                '153' { 'Disk operation retried' }
+                '157' { 'Unexpected disk removal reported' }
+            }
+        } elseif (@('Ntfs','Microsoft-Windows-Ntfs') -contains $Provider -and @('55','98') -contains $Id) {
+            $category = 'StorageHealth'
+            $summary = 'NTFS volume warning or error'
+            $versions = @('0','1')
+        } elseif ($Id -eq '129' -and
+            @('storahci','stornvme','storvsc','iaStorA','iaStorAV','iaStorAVC','iaStorAC') -contains $Provider) {
+            $category = 'StorageHealth'
+            $summary = 'Storage adapter reset candidate'
+        }
+    } elseif ($Channel -ceq 'Application') {
+        if ($Provider -eq 'Application Error' -and $Id -eq '1000') {
+            $category = 'ApplicationFailure'
+            $summary = 'Application crash reported'
+        } elseif ($Provider -eq 'Windows Error Reporting' -and $Id -eq '1001') {
+            $category = 'ApplicationFailure'
+            $summary = 'Windows error report recorded'
+            $outcome = 'Check for a corresponding application or system failure'
+        }
+    }
+    if (!$category) { return $null }
+
+    $issues = @()
+    if ($versions -cnotcontains $Version) { $issues += 'Missing or unsupported event version' }
+    $levels = $System.SelectNodes('e:Level',$Ns)
+    $level = ''
+    if ($levels.Count -eq 1 -and !$levels[0].SelectSingleNode('*')) { $level = $levels[0].InnerText }
+    if ($category -eq 'StorageHealth' -or $category -eq 'DriverHealth') {
+        # NTFS 98 also has informational variants, including healthy volumes.
+        if (@('4','5') -contains $level) { return $null }
+        if (@('1','2','3') -notcontains $level) { $issues += 'Missing or invalid warning or error level' }
+        $detail = 'Recorded level ' + $level
+        $object = $Provider
+        if ($category -eq 'StorageHealth') { $outcome = 'Impact on test files unconfirmed' }
+    } elseif ($levels.Count -and $level -cnotmatch '\A[0-5]\z') {
+        $issues += 'Invalid or ambiguous level'
+    }
+    $doc = $System.OwnerDocument
+    $nodes = $doc.SelectNodes('/e:Event/e:EventData/e:Data',$Ns)
+    if ($doc.SelectNodes('/e:Event/e:EventData',$Ns).Count -ne 1 -or
+        $doc.SelectSingleNode('/e:Event/e:UserData | /e:Event/e:EventData/e:Data/*',$Ns) -or !$nodes.Count) {
+        $issues += 'Missing, nested or ambiguous reliability payload'
+    }
+    foreach ($key in $Fields.Keys) {
+        if ($null -eq $Fields[$key]) { $issues += 'Ambiguous named field'; break }
+    }
+    if (!$issues.Count) {
+        if ($Id -eq '1074') {
+            # Never interpret localized type/reason strings or expose comments,
+            # the user name or a command line. Preserve only the numeric reason.
+            $reason = [string]$Fields['param4']
+            if ($reason -notmatch '\A0x[0-9a-f]{1,8}\z' -or
+                !([string]$Fields['param1']).Trim() -or !([string]$Fields['param5']).Trim()) {
+                $issues += 'Missing process, type or valid shutdown reason code'
+            } else {
+                $detail = 'Reason code ' + $reason
+                if ([Convert]::ToInt32($reason.Substring(2),16) -band [int]::MinValue) {
+                    $detail += ' (planned flag set)'
+                }
+            }
+        } elseif ($Id -eq '41') {
+            $code = [string]$Fields['BugcheckCode']
+            if ($code -cnotmatch '\A[0-9]{1,10}\z' -or [long]$code -gt [uint32]::MaxValue) {
+                $issues += 'Missing or invalid decimal BugcheckCode'
+            } else {
+                $detail = 'Bug check code ' + $code + ' (decimal)'
+            }
+        } elseif ($Id -eq '6008') {
+            # The original shutdown time and date are locale-dependent strings.
+            if ($nodes.Count -lt 2 -or $nodes[0].GetAttribute('Name') -or $nodes[1].GetAttribute('Name') -or
+                !$nodes[0].InnerText.Trim() -or !$nodes[1].InnerText.Trim()) {
+                $issues += 'Missing positional shutdown time or date'
+            } else { $detail = 'Review the original local time and date in the preserved event' }
+        } elseif ($Id -eq '1000') {
+            # Older records may use positional data. Accept only an image
+            # basename and an exception code, never a full path or dump text.
+            $image = [string]$Fields['AppName']
+            $exception = [string]$Fields['ExceptionCode']
+            if (!$Fields.Count -and $nodes.Count -ge 7) {
+                $image = $nodes[0].InnerText
+                $exception = $nodes[6].InnerText
+            }
+            if (($levels.Count -and $level -ne '2') -or !$image.Trim() -or
+                $exception -notmatch '\A(?:0x)?[0-9a-f]{8}\z') {
+                $issues += 'Unrecognized application error fields or level'
+            } else {
+                if ($image -match '\A[\p{L}\p{Nd} _().-]{1,140}\.(exe|com)\z') { $object = $image }
+                $detail = 'Exception code ' + $exception
+            }
+        } elseif ($Id -eq '1001' -and $Channel -ceq 'Application') {
+            $kind = [string]$Fields['EventName']
+            if (!$Fields.Count -and $nodes.Count -ge 3) { $kind = $nodes[2].InnerText }
+            if (!$kind.Trim()) { $issues += 'Missing Windows error report type' }
+            elseif (@('APPCRASH','BEX','BEX64','AppHangB1','MoAppCrash','BlueScreen','LiveKernelEvent') -contains $kind) {
+                $detail = 'Report type ' + $kind
+            }
+        } elseif ($Id -eq '1001') {
+            $code = [string]$Fields['param1']
+            if ($Version -ceq '1' -and ($null -eq $Fields['param2'] -or $null -eq $Fields['param3'])) {
+                $issues += 'Incomplete version 1 bug check data'
+            }
+            if ($code -match '\A(0x[0-9a-f]{1,8})(?:\s|\z)') { $detail = 'Bug check code ' + $matches[1] }
+            else { $issues += 'Unrecognized bug check code' }
+        } elseif ($Id -eq '219') {
+            $driver = [string]$Fields['FailureName']
+            if ($driver -match '\A\\Driver\\[a-z0-9_.-]{1,120}\z') { $object = $driver }
+            if (!([string]$Fields['DriverName']).Trim() -and !$driver.Trim()) {
+                $issues += 'Missing driver context'
+            }
+        } else {
+            $hasContext = $false
+            foreach ($node in $nodes) { if ($node.InnerText.Trim()) { $hasContext = $true; break } }
+            if (!$hasContext) { $issues += 'Empty storage context' }
+        }
+    }
+    $schema = 'BuildValidationRequired'
+    $issue = 'Confirm the reliability event layout on the source Windows build.'
+    if ($issues.Count) {
+        $schema = 'UnsupportedSchema'
+        $issue = $issues -join '. '
+        $summary = 'Unverified reliability event ' + $Id
+        $object = ''; $detail = ''; $outcome = ''
+    }
+    New-Row @{
+        Category=$category; Summary=$summary; Schema=$schema; PayloadIssue=$issue; SubjectPath=''
+        ActivityObject=$object; ActivityDetail=$detail; ActivityOutcome=$outcome
+    }
+}
+
+=== END FILE src/ReliabilityEvents.ps1 ===
+
+=== BEGIN FILE src/SessionEvents.ps1 ===
+# Security 4624 documents the complete logon type table. Type 3 is network
+# access, while type 10 is a remote interactive session.
+$script:LogonTypeNames = @{
+    '0'='System'; '2'='Interactive'; '3'='Network'; '4'='Batch'; '5'='Service'
+    '7'='Unlock'; '8'='Network cleartext'; '9'='New credentials'
+    '10'='Remote interactive'; '11'='Cached interactive'
+    '12'='Cached remote interactive'; '13'='Cached unlock'
+}
+
+function Get-SessionEvent($Id, $Version, $Fields, $System, $Ns) {
+    $category = 'Session'
+    $request = $Id -eq '4624' -or $Id -eq '4625'
+    if ($request) { $category = 'Logon' }
+    $summary = switch ($Id) {
+        '4624' { 'Logon succeeded' }
+        '4625' { 'Logon attempt failed' }
+        '4634' { 'Logon session ended' }
+        '4647' { 'User initiated logoff' }
+        '4778' { 'Session reconnected' }
+        '4779' { 'Session disconnected' }
+        '4800' { 'Workstation locked' }
+        '4801' { 'Workstation unlocked' }
+    }
+    $result = New-Row @{
+        Category=$category; Summary=($summary + ' candidate')
+        Schema='UnsupportedSchema'; PayloadIssue=''; SubjectPath=''
+    }
+    if ($Version -cne '0' -and !($Id -eq '4624' -and @('1','2') -ccontains $Version)) {
+        $result.PayloadIssue = 'Missing or unsupported event version'
+        return $result
+    }
+
+    $issues = @()
+    # These event IDs have fixed outcomes. Check any supplied audit flags.
+    $outcome = Get-AuditKeywordOutcome $System $Ns
+    $expected = 'Success'
+    if ($Id -eq '4625') { $expected = 'Failure' }
+    if ($outcome -ne 'Missing' -and $outcome -ne $expected) {
+        $issues += 'Invalid or conflicting audit Keywords'
+    }
+
+    $required = @('TargetUserSid','TargetUserName','TargetDomainName')
+    if ($Id -eq '4778' -or $Id -eq '4779') {
+        # These records have a name and session identifier, but no account SID.
+        $required = @('AccountName','AccountDomain','LogonID','SessionName')
+    } elseif ($Id -eq '4625') {
+        $required += @('Status','SubStatus')
+    } else {
+        $required += 'TargetLogonId'
+    }
+    if ($request) {
+        $required += @('SubjectUserSid','SubjectLogonId')
+        # A NULL SID can legitimately have no accompanying identity text.
+        if ($Fields['SubjectUserSid'] -cne 'S-1-0-0') {
+            $required += @('SubjectUserName','SubjectDomainName')
+        }
+    }
+    if ($Id -eq '4800' -or $Id -eq '4801') { $required += 'SessionId' }
+    foreach ($name in $required) {
+        $value = [string]$Fields[$name]
+        if (!$value.Trim()) {
+            # Failed logons can supply an empty domain for the attempted account.
+            if ($Id -eq '4625' -and $name -eq 'TargetDomainName' -and $null -ne $Fields[$name]) { continue }
+            $issues += 'Missing or unusable ' + $name
+        } elseif ($name -match 'LogonId$' -and $value -notmatch '\A0x[0-9a-f]{1,16}\z') {
+            $issues += 'Invalid ' + $name
+        } elseif ($name -match 'UserSid$') {
+            $sid = $value -as [System.Security.Principal.SecurityIdentifier]
+            if ($null -eq $sid -or $sid.Value -cne $value -or
+                ($name -eq 'TargetUserSid' -and $value -eq 'S-1-0-0' -and $Id -ne '4625')) {
+                $issues += 'Invalid ' + $name
+            }
+        } elseif ($name -eq 'SessionId' -and ($value -notmatch '\A[0-9]{1,10}\z' -or [long]$value -gt [uint32]::MaxValue)) {
+            $issues += 'Invalid SessionId'
+        } elseif ($name -match 'Status$' -and $value -notmatch '\A0x[0-9a-f]{1,8}\z') {
+            $issues += 'Invalid ' + $name
+        }
+    }
+    if ($request -or $Id -eq '4634') {
+        $type = [string]$Fields['LogonType']
+        if (!$script:LogonTypeNames.ContainsKey($type)) {
+            $issues += 'Missing or unrecognized LogonType'
+        } else {
+            $summary += ' - ' + $script:LogonTypeNames[$type] + ' (' + $type + ')'
+        }
+    }
+    if ($issues.Count) {
+        $result.PayloadIssue = $issues -join '. '
+        return $result
+    }
+    if ($Id -eq '4625') { $summary += ' - status ' + $Fields['Status'] + ', substatus ' + $Fields['SubStatus'] }
+    if ($request) { $result.SubjectPath = 'EventData' }
+    $result.Schema = 'DocumentedFields'
+    $result.Summary = $summary
+    return $result
+}
+
+=== END FILE src/SessionEvents.ps1 ===
+
+=== BEGIN FILE src/SoftwareEvents.ps1 ===
+# V0.5 exports only selected fields. The complete original XML remains in the
+# acquired source, including command arguments, script text and value data.
+$script:ActivityColumns = @('ActivityObject','ActivityDetail','ActivityOutcome','PayloadHandling')
+$script:StartupKeyPattern = '\A\\REGISTRY\\(?:MACHINE|USER\\S-1-[0-9-]+)\\SOFTWARE\\(?:WOW6432Node\\)?Microsoft\\Windows\\CurrentVersion\\Run(?:Once)?\z'
+$script:ActivityChannelColumns = @('SystemRecords','ApplicationRecords','DefenderRecords','PowerShellRecords')
+$script:ActivityIds = @{}
+foreach ($code in @('4688','4697','4698','4699','4700','4701','4702','7045','1033','1034','1035','11707','11708','11724',
+        '19','20','4104','4657','4946','4947','4948','1116','1117','5007','1074','41','6008','1000','1001','7','11',
+        '51','55','98','129','153','157','219')) { $script:ActivityIds[$code] = $true }
+
+function Get-SoftwareEvent($Id,$Version,$Fields,$System,$Ns,$Provider,$Channel,$Scope,$Computer,$StartupSeen) {
+    $result = New-Row @{
+        Category=''; Summary=''; Schema='DocumentedFields'; PayloadIssue=''; SubjectPath=''
+        ActivityObject=''; ActivityDetail=''; ActivityOutcome=''
+    }
+    $required = @()
+    $issues = @()
+    $versions = @('0')
+    $startup = $false
+    $fromRoot = ''
+    $toRoot = ''
+    if ($Provider -ceq 'Service Control Manager' -and $Channel -ceq 'System' -and $Id -eq '7045') {
+        $result.Category = 'ServiceInstall'
+        $result.Summary = 'Service installation candidate'
+        $result.Schema = 'BuildValidationRequired'
+        $required = @('ServiceName','ImagePath','ServiceType','StartType')
+    } elseif ($Provider -ceq 'MsiInstaller' -and $Channel -ceq 'Application' -and
+        @('1033','1034','1035','11707','11708','11724') -contains $Id) {
+        $result.Category = 'Installer'
+        $result.Schema = 'BuildValidationRequired'
+        $result.Summary = switch ($Id) {
+            '1033' { 'Windows Installer installation record' }
+            '1034' { 'Windows Installer removal record' }
+            '1035' { 'Windows Installer reconfiguration record' }
+            '11707' { 'Windows Installer installation success candidate' }
+            '11708' { 'Windows Installer installation failure candidate' }
+            '11724' { 'Windows Installer removal success candidate' }
+        }
+    } elseif ($Provider -ceq 'Microsoft-Windows-WindowsUpdateClient' -and $Channel -ceq 'System' -and
+        @('19','20') -contains $Id) {
+        $result.Category = 'WindowsUpdate'
+        $result.Summary = 'Windows Update installation record'
+        $versions += '1'
+        $required = @('updateTitle','updateGuid','updateRevisionNumber')
+        if ($Version -ceq '1') { $required += 'serviceGuid' }
+        if ($Id -eq '20') { $required += 'errorCode' }
+    } elseif ($Provider -ceq 'Microsoft-Windows-PowerShell' -and
+        $Channel -ceq 'Microsoft-Windows-PowerShell/Operational' -and $Id -eq '4104') {
+        $result.Category = 'ScriptMetadata'
+        $result.Summary = 'PowerShell script block recorded'
+        $versions = @('1')
+        $required = @('MessageNumber','MessageTotal','ScriptBlockId','ScriptBlockText')
+    } elseif ($Provider -ceq 'Microsoft-Windows-Security-Auditing' -and $Channel -ceq 'Security' -and $Id -eq '4657') {
+        $key = [string]$Fields['ObjectName']
+        $startup = $StartupSeen
+        # A direct reference to an approved folder is a lead. Do not interpret
+        # arbitrary command strings, environment variables or registry blobs.
+        if ($Scope -and $key -match '\A\\REGISTRY\\(?:MACHINE|USER)\\') {
+            $fromRoot = Find-FileRoot $Scope $Computer $Fields['OldValue']
+            $toRoot = Find-FileRoot $Scope $Computer $Fields['NewValue']
+        }
+        if (!$startup -and !$fromRoot -and !$toRoot) { return $null }
+        if ($Fields['ProcessName'] -match '[\p{Cc}"<>|?*/]|\.(?:exe|com|scr)\s') { $issues += 'Invalid registry process image' }
+        $result.Category = 'RegistryChange'
+        $result.Summary = 'Registry value referencing an approved folder'
+        if ($startup) { $result.Summary = 'Startup registry value change' }
+        $required = @('ObjectName','ObjectValueName','OperationType','ProcessName','ProcessId','HandleId',
+            'SubjectUserSid','SubjectUserName','SubjectDomainName','SubjectLogonId')
+    } else { return $null }
+
+    if ($versions -cnotcontains $Version) { $issues += 'Missing or unsupported event version' }
+    foreach ($name in $required) {
+        $value = [string]$Fields[$name]
+        if (!$value.Trim() -or $value.Trim() -eq '-') { $issues += ('Missing or unusable ' + $name) }
+        elseif (@('ScriptBlockId','updateGuid','serviceGuid') -contains $name) {
+            $guid = $value -as [Guid]
+            if (!$guid -or $guid -eq [Guid]::Empty -or
+                ($value -ne $guid.ToString('B') -and $value -ne $guid.ToString('D'))) { $issues += ('Invalid ' + $name) }
+        } elseif (@('MessageNumber','MessageTotal','updateRevisionNumber') -contains $name) {
+            if ($value -cnotmatch '\A[0-9]{1,10}\z' -or [long]$value -gt [uint32]::MaxValue) { $issues += ('Invalid ' + $name) }
+        } elseif (@('ProcessId','SubjectLogonId','HandleId') -contains $name -and $value -notmatch '\A0x[0-9a-f]{1,16}\z') {
+            $issues += ('Invalid ' + $name)
+        } elseif ($name -eq 'SubjectUserSid') {
+            $sid = $value -as [Security.Principal.SecurityIdentifier]
+            if (!$sid -or $sid.Value -cne $value -or $value -eq 'S-1-0-0') { $issues += 'Invalid subject SID' }
+        } elseif ($name -eq 'errorCode' -and $value -notmatch '\A(?:0x[0-9a-f]{1,8}|[0-9]{1,10})\z') {
+            $issues += 'Invalid update error code'
+        }
+    }
+    if (!$issues.Count) {
+        switch ($result.Category) {
+            'ServiceInstall' {
+                $result.ActivityObject = $Fields['ServiceName']
+                $image = Get-SafeServiceImage $Fields['ImagePath']
+                if (!$image) { $image = 'Image withheld' }
+                $account = [string]$Fields['AccountName']
+                if (!$account.Trim()) { $account = 'Unavailable' }
+                $result.ActivityDetail = $image + ' | service account ' + $account
+                $result.ActivityOutcome = 'Check Security 4697 for the installer account'
+            }
+            'Installer' {
+                $items = $System.OwnerDocument.SelectNodes('/e:Event/e:EventData/e:Data',$Ns)
+                if (!$items.Count -or $items[0].SelectSingleNode('*') -or !$items[0].InnerText.Trim()) {
+                    $issues += 'Missing Installer insertion data'
+                } elseif ($Id -like '103?') {
+                    # These are documented insertion positions. Other MSI
+                    # messages are localized and can contain private arguments.
+                    if ($items.Count -lt 4 -or $items.Count -gt 5 -or
+                        $System.OwnerDocument.SelectSingleNode('/e:Event/e:EventData/e:Data[@Name or *]',$Ns) -or
+                        !$items[1].InnerText.Trim() -or $items[2].InnerText -notmatch '\A[0-9]{1,5}\z' -or
+                        $items[3].InnerText -notmatch '\A[0-9]{1,10}\z') { $issues += 'Unexpected Installer insertion data' }
+                    else {
+                        $result.ActivityObject = $items[0].InnerText
+                        $result.ActivityDetail = 'Product version ' + $items[1].InnerText
+                        $result.ActivityOutcome = 'Recorded status ' + $items[3].InnerText
+                    }
+                } else { $result.ActivityDetail = 'Check product details in the preserved record' }
+            }
+            'WindowsUpdate' {
+                $result.ActivityObject = $Fields['updateTitle']
+                $result.ActivityDetail = 'Update ' + $Fields['updateGuid'] + ' | revision ' + $Fields['updateRevisionNumber']
+                $result.ActivityOutcome = 'Installation success recorded'
+                if ($Id -eq '20') { $result.ActivityOutcome = 'Installation failure recorded | ' + $Fields['errorCode'] }
+            }
+            'ScriptMetadata' {
+                if ([long]$Fields['MessageNumber'] -lt 1 -or [long]$Fields['MessageNumber'] -gt [long]$Fields['MessageTotal']) {
+                    $issues += 'Invalid script fragment sequence'
+                } else {
+                    $result.ActivityObject = 'Block ' + $Fields['ScriptBlockId']
+                    $result.ActivityDetail = 'Fragment ' + $Fields['MessageNumber'] + ' of ' + $Fields['MessageTotal']
+                    $result.ActivityOutcome = 'Script text withheld. Execution outcome unknown.'
+                }
+            }
+            'RegistryChange' {
+                foreach ($field in @('OldValue','NewValue','OldValueType','NewValueType')) {
+                    if ($null -eq $Fields[$field]) { $issues += ('Missing ' + $field) }
+                }
+                if (@('Failure','Invalid','Unknown') -contains (Get-AuditKeywordOutcome $System $Ns)) { $issues += 'Conflicting audit outcome' }
+                if ($Fields['OperationType'] -notmatch '\A%%[0-9]{1,6}\z') { $issues += 'Unrecognized operation code' }
+                $result.SubjectPath = 'EventData'
+                $result.ActivityObject = $key + ' | ' + $Fields['ObjectValueName']
+                $result.ActivityDetail = $Fields['ProcessName'] + ' | PID ' + $Fields['ProcessId']
+                $result.ActivityOutcome = 'Operation ' + $Fields['OperationType'] + '. Check restricted value data.'
+                if ($fromRoot) { $result.ActivityOutcome += ' Previous data references approved scope.' }
+                if ($toRoot) { $result.ActivityOutcome += ' New data references approved scope.' }
+            }
+        }
+    }
+    if ($issues.Count) {
+        $result.Schema = 'UnsupportedSchema'
+        $result.PayloadIssue = $issues -join '. '
+    }
+    return $result
+}
+
+=== END FILE src/SoftwareEvents.ps1 ===
+
+=== BEGIN FILE src/SourceSelection.ps1 ===
+# Preview the same source list the collector would acquire. Read metadata only.
+function New-CollectionPreview {
+    param($Sources, $Coverage, $OutputDirectory, $ArchiveRoots, $ArchiveFiles,
+          $OfflineOnly, $AutomaticArchives, $CompanyITAdminSid)
+    $warnings = New-Object Collections.ArrayList
+    $rows = New-Object Collections.ArrayList
+    $channels = @()
+    [long]$knownBytes = 0
+    $unknown = 0
+    $largest = 0
+    foreach ($source in $Sources) {
+        $row = New-Row @{
+            Kind=$source.Kind; Source=$source.Source; Path=$source.Source
+            EstimatedBytes=$null; Enabled=$null; Status='MetadataOnly'; Error=''
+        }
+        if ($source.Kind -eq 'Channel') {
+            $channels += $source.Source
+            $row.Path = $source.Path
+            $row.Enabled = $source.Enabled
+            $row.Status = $source.Status
+            $row.Error = $source.Error
+            # The live backing file may differ substantially from a logical export.
+            $unknown++
+        } else {
+            try {
+                Assert-NoRedirectingAncestors $row.Path
+                $item = Get-Item -LiteralPath $row.Path -Force -ErrorAction Stop
+                if ($item.PSIsContainer) { throw 'The selected file is a directory.' }
+                $row.EstimatedBytes = $item.Length
+                $knownBytes += $item.Length
+                if ($item.Length -gt $largest) { $largest = $item.Length }
+            } catch {
+                $row.Status = Get-FailureStatus $_
+                $row.Error = $_.ToString()
+                $unknown++
+            }
+        }
+        $null = $rows.Add($row)
+    }
+
+    $fileSystem = ''
+    $available = $null
+    $writeAccess = 'Untested'
+    try {
+        $drive = New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($OutputDirectory))
+        $available = $drive.AvailableFreeSpace
+        $fileSystem = $drive.DriveFormat
+        if ($drive.DriveType -eq [IO.DriveType]::CDRom) { $writeAccess = 'ReadOnly' }
+    } catch {
+        $null = $warnings.Add('Destination capacity unavailable. ' + $_.Exception.Message)
+    }
+    if ($null -ne $available -and $knownBytes -ge $available) {
+        $null = $warnings.Add('Insufficient space for the known input files and reports.')
+    }
+    if ($fileSystem -eq 'FAT32' -and $largest -ge 4GB) {
+        $null = $warnings.Add('FAT32 cannot hold at least one selected file.')
+    }
+    if ($writeAccess -eq 'ReadOnly') { $null = $warnings.Add('The selected drive is read-only.') }
+    $elevated = $null
+    try {
+        $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+        try {
+            $principal = New-Object Security.Principal.WindowsPrincipal $identity
+            $elevated = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+        } finally { $identity.Dispose() }
+    } catch { $null = $warnings.Add('Unable to determine token privileges. ' + $_.Exception.Message) }
+    if ($channels.Count -gt 0 -and !$elevated) {
+        $null = $warnings.Add('Some channels may require additional privileges.')
+    }
+    $policy = 'Unknown'
+    try { $policy = [string](Get-ExecutionPolicy -ErrorAction Stop) }
+    catch { $null = $warnings.Add('Execution policy unavailable. ' + $_.Exception.Message) }
+
+    if (!$rows.Count) { $null = $warnings.Add('No source files or channels selected or discovered.') }
+    if ($AutomaticArchives) {
+        $null = $warnings.Add('Automatic archive discovery includes other channels in shared log folders.')
+    }
+    if (@($Coverage | Where-Object { $_.Status -ne 'Discovered' }).Count -gt 0 -or
+        @($rows | Where-Object { $_.Status -ne 'MetadataOnly' }).Count -gt 0) {
+        $null = $warnings.Add('Review incomplete discovery or metadata in Sources and Coverage.')
+    }
+    $null = $warnings.Add('Preview checks metadata only. Allow extra room for live exports, unknown sizes and reports. Read and write access remain untested.')
+    New-Row @{
+        PreviewOnly=$true; OutputDirectory=$OutputDirectory; CompanyITAdminSid=$CompanyITAdminSid
+        OfflineOnly=$OfflineOnly; AutomaticArchives=$AutomaticArchives; Channels=$channels
+        ArchiveRoots=$ArchiveRoots; ArchiveFiles=$ArchiveFiles; Sources=$rows; Coverage=$Coverage
+        KnownInputBytes=$knownBytes; UnknownSizes=$unknown; FileSystem=$fileSystem
+        AvailableBytes=$available; DestinationWriteAccess=$writeAccess; Elevated=$elevated
+        ExecutionPolicy=$policy; Warnings=$warnings
+    }
+}
+
+=== END FILE src/SourceSelection.ps1 ===

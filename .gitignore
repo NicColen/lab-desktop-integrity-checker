@@ -1,0 +1,17 @@
+# Generated cases, evidence and per-desktop configuration
+test-results/
+output/
+evidence/
+*.evtx
+CompanyITAdmins.csv
+CompanyITAdmin.sid
+FileReviewPaths.csv
+
+# Original private chat exports
+/handoffs/
+
+# Include only reviewed transfer files.
+/dist/*
+!/dist/LDIC-0.5.0-dev-mobile-source.txt
+!/dist/LDIC-0.5.0-dev-session-handoff.zip
+!/dist/LDIC-0.5.0-dev-session-handoff.zip.sha256

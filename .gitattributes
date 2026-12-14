@@ -1,0 +1,3 @@
+# Preserve the exact bytes of the source and transfer files across checkouts.
+* -text
+*.zip binary
