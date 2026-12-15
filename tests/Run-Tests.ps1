@@ -138,7 +138,7 @@ $relativeOut = Join-Path $testRoot 'relative[case]'
 Assert ([IO.File]::Exists((Join-Path $relativeOut 'manifest-sha256.csv'))) 'relative output follows PowerShell location and brackets remain literal'
 foreach ($checkpointFile in @('run-start.clixml','run.clixml')) {
     $checkpointPath = [Management.Automation.WildcardPattern]::Escape((Join-Path $relativeOut $checkpointFile))
-    Assert ((Import-Clixml -Path $checkpointPath).Version -eq '0.5.0-dev') ("Version 0.5.0-dev in " + $checkpointFile + ' at literal bracket path')
+    Assert ((Import-Clixml -Path $checkpointPath).Version -eq '0.6.0-dev') ("Version 0.6.0-dev in " + $checkpointFile + ' at literal bracket path')
 }
 $matchDoc = New-Object Xml.XmlDocument
 $matchDoc.Load((Join-Path $relativeOut 'evidence\00001-matches.xml'))
@@ -204,6 +204,8 @@ foreach ($action in @('Tamper','Disappear')) {
     $changedEvent=Import-Csv (Join-Path $changedOut 'events.csv')
     Assert ($changedRow.Status -eq 'IntegrityFailure' -and $changedEvent.EvidenceIntegrity -eq 'Mismatch') ('evidence '+$action+' during read invalidates integrity of retained findings')
     Assert ($changedEvent.ActorClass -eq 'Unknown' -and $changedEvent.ReviewFlag -eq 'Verify evidence') 'invalidated evidence prevents actor assignment'
+    Assert ($changedEvent.GroupingStatus -eq 'Not eligible' -and !$changedEvent.LogonReviewId -and
+        [IO.File]::ReadAllText((Join-Path $changedOut 'management-summary.html')).Contains('Attribution withheld')) 'integrity failure withholds grouping, links and management attribution'
 }
 Import-Module (Join-Path $root 'src\LabIntegrity.psm1') -Force
 
@@ -282,4 +284,8 @@ Import-Module (Join-Path $root 'src\LabIntegrity.psm1') -Force
 . (Join-Path $testScripts 'ReliabilityEvents.Tests.ps1')
 . (Join-Path $testScripts 'SoftwareEvents.Tests.ps1')
 . (Join-Path $testScripts 'ActivityReview.Tests.ps1')
+. (Join-Path $testScripts 'Associations.Tests.ps1')
+Import-Module (Join-Path $root 'src\LabIntegrity.psm1') -Force
+. (Join-Path $testScripts 'ManagementSummary.Tests.ps1')
+. (Join-Path $testScripts 'ReviewNotes.Tests.ps1')
 Write-Output ('Passed '+$script:passed+' assertions. Artifacts: '+$testRoot)

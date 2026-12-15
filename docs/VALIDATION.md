@@ -1,5 +1,23 @@
 # Validation and release gates
 
+## V0.6.0-dev review workflow — 15 December 2026
+
+**687 assertions passed** in [Run-Tests.ps1](../tests/Run-Tests.ps1) using installed Windows PowerShell 5.1.26100.10248. The test process used `-NoProfile -ExecutionPolicy Bypass`. The full suite ran outside the restricted environment for the existing deliberately invalid EVTX reader check. Positive cases used generated XML and mocked readers. No production records, live channels or employee accounts were accessed. No clocks, zones, auditing, channel configuration or persistent execution policy were changed.
+
+| Synthetic check | Observed behavior |
+|---|---|
+| [Association and overlap](../tests/Associations.Tests.ps1) | Three ordered sources produced ten events, eight display groups and five possible session links. A repeated file path retained its previous review reference. The second export had no sign-in and acquired no link. A service requester, IT session target and separate desktop mappings stayed distinct. |
+| Interruption and uncertainty | No links survived the boundary fixtures covering startup, shutdown, clock and log changes, rollback inside a filtered record, mixed desktop or channel, ambiguous order, record gaps, unsupported events, identifier reuse, logoff with conflicting type, missing or invalid account context, time window, malformed XML and late reader failure. An excluded file audit interrupted an otherwise possible link. Altered and missing synthetic evidence withheld attribution and grouping. |
+| Grouping and privacy | Nine candidates with conflicting private script text, repeated IDs, changed timestamps or ambiguous order stayed separate. The complete original XML controlled equivalence even when the displayed payload was blank. All supported copies remained individually reviewable. |
+| [Management page](../tests/ManagementSummary.Tests.ps1) | Case references, review IDs, priority flags, roles, IT comparisons, coverage exceptions and zero-result limitations reconciled. Generated identity, settings, path and script markers stayed out. Invalid references and attempts to replace an existing summary failed. |
+| [Independent notes](../tests/ReviewNotes.Tests.ps1) | Three notes on a bracketed case path preserved earlier opinions, open questions, Chinese text and markup. Every original file and manifest hash stayed unchanged. Bad digests, absent IDs, damaged or missing files, extra hidden files, nested cases and a redirected notes folder were refused. |
+
+**Independent reconciliation.** A separate check enumerated the files, compared sizes and SHA-256 digests, checked 551 recorded tool digests and reconciled the two report types against the original and grouped rows. It covered **814 manifest entries in 29 synthetic cases** including the load case, with 5,170 event rows, 5,156 display groups, five possible links and 42 coverage flags. This verifies internal consistency of the synthetic outputs. Deliberately invalid review copies and incomplete attempts were outside the positive sweep.
+
+**Synthetic volume.** A fresh Windows PowerShell process ran `tests\Measure-SyntheticLoad.ps1 -Records 5000 -ProcessEvents`. The mock 4688 collection through manifest completion took 26.443 seconds, peaked at 327.3 MiB and produced a 20.4 MiB case. Each of the 5,000 original references appeared in the management page. The earlier V0.5 measurement below used 242.5 MiB. This single comparison cannot establish production capacity. Check memory on low-RAM and 32-bit desktops. Full case verification for each note also needs a realistic storage timing check.
+
+**Remaining gates.** Validate populated native EVTX reads, real overlaps and XML differences across exports, actual boot and clock boundaries, the selected correlation limits and reviewer permissions. Test bilingual HTML and CSV presentation, summary disclosure, note storage and interrupted writes on the intended media. Native compatibility and lab approval remain open on Windows 7 SP1, 10 and 11 in English and Chinese. Use the installed PowerShell on each machine and disposable VMs for clock experiments. [Reviewer guide](REVIEW_WORKFLOW.md) · [Six-guest runbook](DISPOSABLE_VM_VALIDATION.md)
+
 ## V0.5.0-dev activity review — 14 December 2026
 
 **596 assertions passed** in tests/Run-Tests.ps1 using installed Windows PowerShell 5.1.26100.10248. The suite ran outside the restricted environment for the existing deliberately invalid EVTX reader test. Positive cases used generated XML and mocked event readers. No actual Windows event records, employee data, live exports or real company accounts were accessed. No clock, time-zone, audit, channel or persistent script policy settings were changed.

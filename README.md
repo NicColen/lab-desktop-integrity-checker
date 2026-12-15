@@ -1,6 +1,8 @@
 # Lab Desktop Integrity Checker
 
-**V0.5.0-dev** compares Windows records with each desktop's designated local IT account. It reviews software, services, scheduled tasks, security controls, system failures, scoped file audits, devices, accounts, sessions, log integrity, clock and time-zone evidence. Use synthetic or authorized lab-only evidence. The V0.1.2 transfer ZIP predates the guided workflow and these extensions. [Milestones](docs/INTEGRITY_CHECK_PLAN.md) · [Validation](docs/VALIDATION.md)
+**V0.6.0-dev** compares Windows records with each desktop's designated local IT account. It reviews software, services, scheduled tasks, security controls, system failures, scoped file audits, devices, accounts, sessions, log integrity, clock and time-zone evidence. Use synthetic or authorized lab-only evidence. Earlier transfer ZIPs do not include V0.6. [Milestones](docs/INTEGRITY_CHECK_PLAN.md) · [Validation](docs/VALIDATION.md)
+
+**New in V0.6** · Review possible session links, see which exports overlap, consult a reduced management summary and add separate notes to verified cases. [Reviewer guide and example](docs/REVIEW_WORKFLOW.md)
 
 ## Set up the local IT account map
 
@@ -84,7 +86,14 @@ Preview reads metadata without creating a case or reading event records. It repo
 
 ## Outputs
 
-Open **report.html** for account counts, review reasons, event details and coverage. **review.csv** includes one row per candidate and a separate row per coverage exception. Filter by `ItemType` to reconcile totals. Log clears, full logs, processing errors and audit-policy changes receive priority review even for company IT. Keep a separate working copy for human decisions and notes.
+Open **report.html** for account counts, review reasons, event details and coverage. **review.csv** includes one row per candidate and a separate row per coverage exception. Filter by `ItemType` to reconcile totals. Log clears, full logs, processing errors and audit-policy changes receive priority review even for company IT.
+
+| V0.6 review output | How to use it |
+|---|---|
+| `observations.csv` | See one row per display group. Follow every `ReviewId` back to `review.csv`, including duplicate copies. |
+| `correlations.csv` | Check possible links to a prior logon and earlier use of an identical path in that session. Consult the original event in its own source. |
+| `management-summary.html` | Review coverage gaps, IT comparisons and test-impact questions without raw account names, paths or payloads. Match the random case reference before following up. Keep this file restricted. |
+| Separate XML notes | Retain `ManifestSHA256` independently when collection finishes. Use [Add-LabReviewNote](docs/REVIEW_WORKFLOW.md#record-a-review-decision) on a protected copy. A new file beside the case records each decision or open question. |
 
 **file-device.csv** brings the scoped file events and device observations together in reader order. Check `Computer`, `EvidenceFile`, `RecordId` and `SubjectRole` before comparing rows. A recognized device, a handle request and a right exercised are different observations. No automatic transfer or misconduct verdict is made.
 
@@ -130,7 +139,7 @@ Coverage includes `AcquisitionStatus`, `IntegrityStatus`, and the post-read evid
 
 `run-start.clixml` and per-source `*-start.clixml`/`*-end.clixml` checkpoints retain provenance if reporting later fails. A missing final manifest indicates an incomplete run. Write failures terminate collection; they do not return a successful result. Use a dedicated destination with no concurrent writers. Junction/symlink inputs and output ancestors are rejected, while nonredirecting cloud placeholders are allowed. These path checks are not a security boundary against hostile concurrent filesystem changes. PowerShell 2.0 path checks use a small in-process C# helper through built-in Add-Type and Windows APIs, with no external SDK or downloaded dependency; validate compilation on stock Windows 7.
 
-Coverage timestamps are endpoints in reader order. Clock jumps make calendar ordering uncertain. Record IDs are source-local. Copies of the same record in different exports are retained and may count more than once. A lack of matches cannot prove there were no changes.
+Coverage timestamps are endpoints in reader order. Clock jumps make calendar ordering uncertain. Record IDs are source-local. Event totals count every original, including copies across exports. Display groups cannot establish the number of real actions. A lack of matches cannot prove there were no changes.
 
 ## Development
 

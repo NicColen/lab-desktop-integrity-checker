@@ -207,7 +207,7 @@ function Set-EventReview($EventRow, $SourceRow, [string]$CompanyITAdminSid, $Des
     $EventRow | Add-Member NoteProperty EvidenceFile ([IO.Path]::GetFileName($SourceRow.Evidence))
 }
 
-function Write-ReviewReport($Events, $Coverage, $OutputDirectory, [string]$CompanyITAdminSid, $DesktopPolicy, $Scope, $ReviewOptions) {
+function Write-ReviewReport($Events, $Coverage, $OutputDirectory, [string]$CompanyITAdminSid, $DesktopPolicy, $Scope, $ReviewOptions, $Presentation) {
     $counts = @{CompanyIT=0; OtherAccount=0; SystemOrService=0; Unknown=0; NotConfigured=0}
     $mappingGaps = 0
     $review = New-Object Collections.ArrayList
@@ -230,6 +230,7 @@ function Write-ReviewReport($Events, $Coverage, $OutputDirectory, [string]$Compa
         $counts[$entry.ActorClass]++
         if (@('Unmapped','InvalidComputer') -contains $entry.ITMappingStatus) { $mappingGaps++ }
         $entry | Add-Member NoteProperty ItemType 'Event'
+        $entry | Add-Member NoteProperty CaseReference $ReviewOptions.CaseReference
         $null = $review.Add($entry)
     }
     # A coverage problem is a review item even when the source yielded no events.
@@ -266,6 +267,8 @@ function Write-ReviewReport($Events, $Coverage, $OutputDirectory, [string]$Compa
             $explanation = 'Check the event diagnostics and validate the schema on this Windows build.'
         }
         $item = New-Row @{
+            ReviewId=('R{0:D6}' -f ($review.Count+1))
+            CaseReference=$ReviewOptions.CaseReference
             ItemType='Coverage'; ReviewFlag='Check coverage'; ActorClass='NotApplicable'
             Summary=($gap.Kind + ' - ' + $gap.Status); Source=$gap.Source; SourceStatus=$gap.Status
             ReviewReason=$explanation; CompanyITAdminSid=$CompanyITAdminSid
@@ -284,21 +287,23 @@ function Write-ReviewReport($Events, $Coverage, $OutputDirectory, [string]$Compa
         'EvidenceFile','EvidenceSHA256','EvidenceIntegrity')
     $columns += $script:IdentityColumns + @('ITMappingStatus','TargetSidComparison','MemberSidComparison')
     $columns += $script:FileColumns + $script:FileLinkColumns + $script:DeviceColumns
-    $columns += $script:ActivityColumns
+    $columns += $script:ActivityColumns + $script:AssociationColumns + @('CaseReference')
     Write-TableCsv $review (Join-Path $OutputDirectory 'review.csv') $columns
+    Write-AssociationTables $Presentation $OutputDirectory
+    Write-ManagementSummary $Presentation.Groups $review $Coverage $OutputDirectory $Scope $ReviewOptions
     $activityColumns = @('Computer','RecordedTime','Channel','Provider','EventId','Version','RecordId','Category',
         'Summary','ReviewFlag','ReviewReason','ActorClass','SubjectRole','SubjectUserSid','SubjectDomainName',
         'SubjectUserName','SubjectLogonId','ITMappingStatus','CompanyITAdminSid','TargetRole','TargetSid',
         'TargetSidComparison') + $script:ActivityColumns +
         @('Schema','PayloadIssue','Source','SourceStatus','EvidenceFile','EvidenceIntegrity','EvidenceSHA256')
-    Write-TableCsv $activities (Join-Path $OutputDirectory 'activity.csv') $activityColumns
+    Write-TableCsv $activities (Join-Path $OutputDirectory 'activity.csv') ($activityColumns + $script:AssociationColumns)
     # Keep the two kinds of evidence together in source order. A drive letter,
     # registration SID or nearby timestamp cannot link a path to a device.
     $mediaColumns = @('Computer','RecordedTime','RecordId','EventId','Category','Summary','ReviewFlag',
         'ReviewReason','ActorClass','SubjectRole','SubjectUserSid','SubjectDomainName','SubjectUserName',
         'SubjectLogonId','ITMappingStatus','CompanyITAdminSid') + $script:FileColumns + $script:FileLinkColumns +
         $script:DeviceColumns + @('Schema','PayloadIssue','Source','SourceStatus','EvidenceFile','EvidenceIntegrity','EvidenceSHA256')
-    Write-TableCsv $fileDevice (Join-Path $OutputDirectory 'file-device.csv') $mediaColumns
+    Write-TableCsv $fileDevice (Join-Path $OutputDirectory 'file-device.csv') ($mediaColumns + $script:AssociationColumns)
 
     $html = New-Object Text.StringBuilder
     [void]$html.AppendLine(@'
@@ -311,10 +316,13 @@ th{background:#16354a;color:white}th,td{padding:.6em;border:1px solid #cdd8de;ve
 tr:nth-child(even){background:#f2f6f8}.attention{color:#963700;font-weight:bold}
 small{display:block;font-size:13px;color:#3a5567}.count{display:inline-block;margin:0 .8em .5em 0;padding:.6em 1em;background:#eaf0f4;border-left:4px solid #21617a}
 .count strong{display:block;font-size:22px}.events{table-layout:fixed}
+a{color:#135476}tr:target{outline:3px solid #b76400}code{overflow-wrap:anywhere}
 @media print{body{margin:0}tr{break-inside:avoid}th{color:black;background:white}}
 </style></head><body>
 '@)
     [void]$html.AppendLine('<h1>Lab Desktop Integrity Checker V' + $script:CollectorVersion + '</h1>')
+    [void]$html.AppendLine('<p>Case <code>' + $ReviewOptions.CaseReference + '</code></p>')
+    [void]$html.AppendLine('<p><a href="#observations">Observations</a> &middot; <a href="#events">All events</a> &middot; <a href="#coverage">Coverage</a> &middot; <a href="management-summary.html">Restricted management summary</a></p>')
     if ($null -ne $DesktopPolicy) {
         [void]$html.AppendLine('<p>Local IT account map &middot; ' + $DesktopPolicy.ByComputer.Count + ' desktops &middot; SHA-256 <code>' + $DesktopPolicy.SHA256 + '</code></p>')
         if ($mappingGaps) {
@@ -354,7 +362,18 @@ small{display:block;font-size:13px;color:#3a5567}.count{display:inline-block;mar
     $writer = $null
     try {
         $writer = New-Object IO.StreamWriter($stream,(New-Object Text.UTF8Encoding($true)))
-        [void]$html.AppendLine('<h2>Events for review (' + $Events.Count + ')</h2>')
+        [void]$html.AppendLine('<h2 id="observations">Observations and possible links</h2>')
+        [void]$html.AppendLine('<p><strong>' + $Presentation.Groups.Count + ' observations</strong> from ' + $Events.Count + ' event rows. See observations.csv for every group and its original references. Identical XML across exports can appear together here. Totals above count every original.</p>')
+        [void]$html.AppendLine('<p><strong>' + $Presentation.Links.Count + ' possible session links</strong> in correlations.csv. Links require a prior 4624 with the same account SID and logon ID in one uninterrupted Security sequence. A repeated path requires the same recorded name. Verify session boundaries, clock readings and approvals separately. These links cannot establish who acted.</p>')
+        foreach ($group in $Presentation.Groups) {
+            if ($group.Members.Count -lt 2) { continue }
+            [void]$html.Append('<p id="' + $group.GroupId + '"><strong>' + $group.GroupId + '</strong> &middot; ' + $group.Members.Count + ' matching copies &middot; ' + [Security.SecurityElement]::Escape($group.First.Summary))
+            foreach ($copy in $group.Members) {
+                [void]$html.Append(' <a href="#' + $copy.ReviewId + '">' + $copy.ReviewId + '</a>')
+            }
+            [void]$html.AppendLine('</p>')
+        }
+        [void]$html.AppendLine('<h2 id="events">Events for review (' + $Events.Count + ')</h2>')
         if ($Events.Count) {
             [void]$html.AppendLine('<table class="events"><thead><tr><th>Flag and reason</th><th>Recorded subject</th><th>Observation and related accounts</th><th>Source and evidence</th></tr></thead><tbody>')
             foreach ($entry in $Events) {
@@ -371,7 +390,14 @@ small{display:block;font-size:13px;color:#3a5567}.count{display:inline-block;mar
                 }
                 $style = ''
                 if ($entry.ReviewFlag -ne 'Review') { $style = ' class="attention"' }
-                [void]$html.Append('<tr><td><strong' + $style + '>' + $cell.ReviewFlag + '</strong><br>' + $cell.ReviewReason + '</td>')
+                [void]$html.Append('<tr id="' + $cell.ReviewId + '"><td><strong>' + $cell.ReviewId + '</strong> &middot; ' + $cell.GroupId + '<small>' + $cell.GroupingStatus + '</small><strong' + $style + '>' + $cell.ReviewFlag + '</strong><br>' + $cell.ReviewReason)
+                if ($cell.LogonReviewId) {
+                    [void]$html.Append('<small>Possible session from <a href="#' + $cell.LogonReviewId + '">' + $cell.LogonReviewId + '</a></small>')
+                } else { [void]$html.Append('<small>' + $cell.CorrelationStatus + '</small>') }
+                if ($cell.PriorPathReviewId) {
+                    [void]$html.Append('<small>Same recorded path as <a href="#' + $cell.PriorPathReviewId + '">' + $cell.PriorPathReviewId + '</a></small>')
+                }
+                [void]$html.Append('</td>')
                 [void]$html.Append('<td><strong>' + $labels[$entry.ActorClass] + '</strong>')
                 if ($cell.SubjectRole) { [void]$html.Append('<small>' + $cell.SubjectRole + '</small>') }
                 if ($cell.SubjectUserName) {
@@ -416,15 +442,19 @@ small{display:block;font-size:13px;color:#3a5567}.count{display:inline-block;mar
                 }
                 [void]$html.Append('<small>' + $cell.Schema + ' ' + $cell.PayloadIssue + '</small></td>')
                 [void]$html.Append('<td>' + $cell.Computer + ' / ' + $cell.Channel + '<br>' + $cell.Provider + ' ' + $cell.EventId + ' v' + $cell.Version + ' / record ' + $cell.RecordId)
-                [void]$html.AppendLine('<small>' + $cell.Source + ' / ' + $cell.SourceStatus + '<br>' + $cell.EvidenceFile + ' / ' + $cell.EvidenceIntegrity + '<br>' + $cell.EvidenceSHA256 + '</small></td></tr>')
+                [void]$html.AppendLine('<small>' + $cell.Source + ' / ' + $cell.SourceStatus + '<br>' + $cell.EvidenceFile + ' / ' + $cell.EvidenceIntegrity + '<br>Reader position ' + $cell.EvidencePosition + ' &middot; ' + $cell.SequenceReason + ' ' + $cell.SequenceStart + '<br>' + $cell.EvidenceSHA256 + '</small></td></tr>')
             }
             [void]$html.AppendLine('</tbody></table>')
         } else {
             [void]$html.AppendLine('<p>No candidate events. Check source coverage before drawing conclusions.</p>')
         }
-        [void]$html.AppendLine('<h2>Coverage</h2>')
+        [void]$html.AppendLine('<h2 id="coverage">Coverage</h2>')
         if ($gaps.Count) {
             [void]$html.AppendLine('<p class="attention">Review source failures or schema limitations listed below and in review.csv.</p>')
+            for ($i=$Events.Count; $i -lt $review.Count; $i++) {
+                $gap = $review[$i]
+                [void]$html.AppendLine('<p id="' + $gap.ReviewId + '"><strong>' + $gap.ReviewId + '</strong> &middot; ' + [Security.SecurityElement]::Escape($gap.Summary + ' / ' + $gap.Source + ' / ' + $gap.ReviewReason) + '</p>')
+            }
         }
         if ($Coverage.Count) {
             $table = $Coverage | Select-Object Source,Kind,Status,AcquisitionStatus,IntegrityStatus,Records,Matches,Unsupported,FileReviewStatus,FileReviewIssue,Error | ConvertTo-Html -Fragment
@@ -436,5 +466,6 @@ small{display:block;font-size:13px;color:#3a5567}.count{display:inline-block;mar
         $writer.WriteLine($html.ToString())
     } finally { if ($writer) { $writer.Close() } else { $stream.Close() } }
     New-Row @{ActorCounts=$counts; CoverageFlags=$gaps.Count; MappingGaps=$mappingGaps; ReviewItems=$review.Count; FileCandidates=$files; DeviceCandidates=$devices;
+        ObservationGroups=$Presentation.Groups.Count; DuplicateCopies=($Events.Count-$Presentation.Groups.Count); SessionLinks=$Presentation.Links.Count
         ActivityCandidates=$activities.Count; ActivityCounts=$activityCounts; ChannelRecordCounts=$channelCounts; ProcessCreationSkipped=$processSkipped; ScriptMetadataSkipped=$scriptSkipped}
 }

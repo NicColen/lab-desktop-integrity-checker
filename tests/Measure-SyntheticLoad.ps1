@@ -46,9 +46,13 @@ if ($status.Status -ne 'Matches' -or $result.CandidateEvents -ne $Records -or $r
 }
 $bytes=0
 foreach ($file in [IO.Directory]::GetFiles($out,'*',[IO.SearchOption]::AllDirectories)) { $bytes += (Get-Item -LiteralPath $file -Force).Length }
-foreach ($name in @('events.csv','review.csv')) {
+foreach ($name in @('events.csv','review.csv','observations.csv')) {
     $count=(Import-Csv (Join-Path $out $name) | Measure-Object).Count
     if ($count -ne $Records) { throw ('Wrong row count: ' + $name) }
+}
+if ($result.Review.ObservationGroups -ne $Records -or $result.Review.SessionLinks -ne 0 -or
+    [regex]::Matches([IO.File]::ReadAllText((Join-Path $out 'management-summary.html')),'\bR[0-9]{6,10}\b').Count -ne $Records) {
+    throw 'Large synthetic review did not reconcile.'
 }
 $version=(Import-Clixml (Join-Path $out 'run.clixml')).Version
 "Version $version / event $id / $Records records / $($timer.ElapsedMilliseconds) ms / peak working set $peak bytes / case $bytes bytes / $out"

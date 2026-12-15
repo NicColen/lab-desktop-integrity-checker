@@ -1,6 +1,6 @@
 # Lab desktop integrity review and USB pilot
 
-Milestone review · 14 December 2026 · V0.5.0-dev
+Milestone review · 15 December 2026 · V0.6.0-dev
 
 ## First decision
 
@@ -8,7 +8,7 @@ Defer Hyper-V for the first physical pilot. Use a spare desktop containing only 
 
 The question for a lab manager is whether Windows recorded anything that could affect a particular test run, the ability to reproduce it or confidence in its history. An operator supplies the workstation ID, review period, relevant local paths and expected activities. Use these as review criteria. Draw evidence only from records Windows retained on that desktop. Leave instrument databases, LIMS, result contents, browser history, email and other computers' logs out of scope.
 
-**Current coverage.** The working collector preserves EVTX and reviews clock and time-zone evidence, log integrity, audit-policy changes, user accounts, privilege assignments, logon/session records, scoped file audits, device recognition, software, services, scheduled tasks, security controls and reliability. Several provider layouts still need build validation. The tables below also describe future checks. [Current behavior](../README.md) · [Parser](../src/LabIntegrity.psm1#L143)
+**Current coverage.** The working collector preserves EVTX and reviews clock and time-zone evidence, log integrity, audit-policy changes, user accounts, privilege assignments, logon/session records, scoped file audits, device recognition, software, services, scheduled tasks, security controls and reliability. Several provider layouts still need build validation. The tables below also describe future checks. [Current behavior](../README.md) · [Parser](../src/LabIntegrity.psm1#L147)
 
 **Rule for every milestone.** Each desktop has a separate local IT administrator. Compare the exact SID for the computer recorded in each event. A username, manager role, account targeted by a change or administrative privilege cannot identify the designated actor. Keep every candidate visible with its account class, reason, evidence and uncertainty. A reviewer decides approval and any follow-up. Test same-name users across PCs, missing or ambiguous mapping and subject fields, services and unsupported versions. [Configuration and classes](../README.md#set-up-the-local-it-account-map)
 
@@ -56,7 +56,7 @@ Keep the first extension EVTX-only. If the lab wants other Windows-maintained re
 
 **Manual launch.** The development kit offers a guided selection of one approved file or specific full channels. It previews the scope before collection and accepts a new case folder on separate storage. Windows runs the installed PowerShell on the desktop. Check script and removable-media policy in advance. [Guided operation](../README.md#run)
 
-**Choose the input before connecting the kit.** The packaged V0.1.2 and legacy default calls can also discover other channels' archives in shared folders. The new guided path skips automatic archives. Explicit archive directories include every EVTX beneath them. Full EVTX files can contain unrelated employee activity. For a mixed-use PC, use a separately prepared, approved lab-only EVTX set or a clean test machine. [Discovery logic](../src/LabIntegrity.psm1#L451)
+**Choose the input before connecting the kit.** The packaged V0.1.2 and legacy default calls can also discover other channels' archives in shared folders. The new guided path skips automatic archives. Explicit archive directories include every EVTX beneath them. Full EVTX files can contain unrelated employee activity. For a mixed-use PC, use a separately prepared, approved lab-only EVTX set or a clean test machine. [Discovery logic](../src/LabIntegrity.psm1#L458)
 
 | Stage | Operator action |
 |---|---|
@@ -83,5 +83,5 @@ Use a known, populated, authorized saved log for the positive check. Compare the
 | V0.3 | Implemented per-desktop mapping and 16 account, group, privilege and session rules in development. Validate the site roster, actual Windows XML, event volume and USB operation before deployment. |
 | V0.4 | Implemented scoped file audits, conservative path suggestions for unnamed deletions and external device recognition in development. Validate actual folder policies, available auditing, representative device records and file volumes. [Review guide](FILE_DEVICE_REVIEW.md) |
 | V0.5 | Implemented [software, automation, controls and reliability checks](ACTIVITY_REVIEW.md) in development. Synthetic load review completed. Keep process and script metadata optional. Native high-volume, USB, policy and schema checks remain open. |
-| V0.6 | Correlation, deduplication for presentation, restricted management summaries and independent review notes. Preserve original records. |
+| V0.6 | Implemented [possible session and path links, duplicate groups, restricted summaries and separate notes](REVIEW_WORKFLOW.md) in development. All originals remain visible. Validate source continuity, summary disclosure, case verification and note storage in the lab. |
 | V1.0 | Native OS and language gates, actual USB operation and interruptions, independent verification, and disposable-VM clock experiments. Keep installed PowerShell 2.0 testing on stock Windows 7. |

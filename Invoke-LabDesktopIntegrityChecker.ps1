@@ -110,6 +110,9 @@ $selection.ExpectedMapSHA256 = $preview.ITMapSHA256
 if ($preview.FileScopeSHA256) { $selection.ExpectedFileScopeSHA256 = $preview.FileScopeSHA256 }
 $result = Invoke-LabCollection @selection
 Write-Host ('Review report: ' + (Join-Path $result.OutputDirectory 'report.html'))
+Write-Host ('Restricted management summary: ' + (Join-Path $result.OutputDirectory 'management-summary.html'))
+Write-Host ('Observation groups: ' + $result.Review.ObservationGroups + '  Possible session links: ' + $result.Review.SessionLinks)
+Write-Host ('Retain this manifest SHA-256 separately: ' + $result.ManifestSHA256)
 Write-Host ('Events: ' + $result.CandidateEvents + '  Coverage flags: ' + $result.Review.CoverageFlags)
 Write-Host ('Events without a usable desktop mapping: ' + $result.Review.MappingGaps)
 Write-Host ('File candidates: ' + $result.Review.FileCandidates + '  Device candidates: ' + $result.Review.DeviceCandidates)

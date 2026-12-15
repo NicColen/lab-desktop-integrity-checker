@@ -2,6 +2,7 @@
 test-results/
 output/
 evidence/
+LDIC-notes-*/
 *.evtx
 CompanyITAdmins.csv
 CompanyITAdmin.sid

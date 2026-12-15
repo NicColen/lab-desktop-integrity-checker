@@ -1,10 +1,12 @@
-# Updated project handoff — 2026-12-14
+# Updated project handoff — 2026-12-15
 
 Project: **Lab Desktop Integrity Checker**. The current user request supersedes the provisional mobile-chat name Windows Time Auditor.
 
-For another mobile or desktop session, start with the [V0.5.0-dev session handoff](SESSION_HANDOFF.md). It includes the resumption prompt, source verification, validation limits and proposed V0.6 acceptance checks.
+For another mobile or desktop session, start with the [V0.6.0-dev session handoff](SESSION_HANDOFF.md). The V0.5 ZIP is a historical snapshot. Check the source version before resuming.
 
-**Workspace V0.5.0-dev.** Each desktop has a separately created local IT administrator. The guided launcher requires an IT-approved CompanyITAdmins.csv with one exact computer name and unique full SID per desktop. Resolve the mapping separately for each event. Unknown computers stay flagged. Supply the real assignments when preparing the kit. The repository includes blank templates only. [Map setup](README.md#set-up-the-local-it-account-map) · [Revised milestones](docs/INTEGRITY_CHECK_PLAN.md#milestones)
+**V0.6 review workflow.** The [reviewer guide](docs/REVIEW_WORKFLOW.md) covers source-local session associations, duplicate presentation, the reduced management report and independent notes. Retain the returned manifest hash separately. Keep every source, coverage exception and per-event account classification. The time and record limits are conservative implementation choices pending lab validation. [Tested behavior and open gates](docs/VALIDATION.md)
+
+**Individual account mapping.** Each desktop has a separately created local IT administrator. The guided launcher requires an IT-approved CompanyITAdmins.csv with one exact computer name and unique full SID per desktop. Resolve the mapping separately for each event. Unknown computers stay flagged. Supply the real assignments when preparing the kit. The repository includes blank templates only. [Map setup](README.md#set-up-the-local-it-account-map) · [Revised milestones](docs/INTEGRITY_CHECK_PLAN.md#milestones)
 
 **V0.5 activity review.** Software and update records, service and task changes, scoped registry changes, protective controls and reliability candidates appear in activity.csv and the main reports. Process creation and PowerShell script metadata require separate selections. The guided launcher offers additional channels without changing legacy channel defaults. Treat service identities, target tokens, provider SIDs and reporting users separately from initiating subjects. Never infer misconduct from a match. Full activity and 4657 payloads stay in the restricted source. [Review guide](docs/ACTIVITY_REVIEW.md) · [Load and validation results](docs/VALIDATION.md)
 

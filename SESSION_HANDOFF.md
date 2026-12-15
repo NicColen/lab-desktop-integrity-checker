@@ -1,18 +1,22 @@
 # Lab Desktop Integrity Checker
 
-**14 December 2026 · V0.5.0-dev · Development handoff**
+**15 December 2026 · V0.6.0-dev · Development handoff**
 
-The tool reviews Windows records for issues that might affect a laboratory test. It runs offline using installed Windows PowerShell and produces a review list for a person to assess. V0.5 is implemented in the source tree. The next planned milestone is V0.6. Native validation and deployment remain open.
+The tool reviews Windows records for issues that might affect a laboratory test. It runs offline using installed Windows PowerShell and produces a review list for a person to assess. V0.6 adds the [review workflow](docs/REVIEW_WORKFLOW.md). The next planned milestone is V1.0 validation. Deployment remains open.
 
 ## Resume in another session
 
 Copy this request into a new chat when you want to continue.
 
-> Continue Lab Desktop Integrity Checker from the V0.5.0-dev handoff. Read SESSION_HANDOFF.md, AGENTS.md, PROJECT_HANDOFF.md, README.md, docs/INTEGRITY_CHECK_PLAN.md and docs/VALIDATION.md when available. Confirm which files and Windows tools you can actually access. Preserve prior handoffs, evidence and individual IT SID matching per desktop. Use synthetic tests only. Start with the V0.6 design for correlation, presentation-only grouping of duplicates, a restricted management summary and separate reviewer notes. If you only have this brief, work on the design and test cases. Do not claim code changes or Windows execution without access.
+> Continue Lab Desktop Integrity Checker from the V0.6.0-dev workspace. Read SESSION_HANDOFF.md, AGENTS.md, PROJECT_HANDOFF.md, README.md, docs/REVIEW_WORKFLOW.md, docs/INTEGRITY_CHECK_PLAN.md and docs/VALIDATION.md. Verify the source version and available tools. Preserve prior handoffs, evidence and individual IT SID matching per desktop. Use only synthetic data unless lab-only inputs are explicitly authorized. Review the remaining V1.0 gates and prepare the controlled validation work. Do not access employee records or change system settings. Claim only checks actually performed.
 
-On mobile, this summary is enough for planning. On a development PC, use the current project folder or the verified **LDIC-0.5.0-dev-session-handoff.zip**. The development snapshot is separate from the archived V0.1.2 Hyper-V lab transfer. The older START-HERE-LAB.md applies only to that earlier release.
+On mobile, this summary is enough for planning. For development use the source folder containing `src/Associations.ps1`, `src/ManagementSummary.ps1` and `src/ReviewNotes.ps1`. Confirm the collector version in `src/LabIntegrity.psm1`. The V0.5 handoff ZIP and the V0.1.2 Hyper-V lab transfer predate these changes.
 
 ## Verify the desktop copy
+
+For V0.6, run `powershell.exe -NoProfile -File .\tests\Run-Tests.ps1` from the current project root when script policy permits. Compare the results with [validation](docs/VALIDATION.md). The previous ZIP verifier applies to the archived package only.
+
+### Historical V0.5 ZIP
 
 1. On a trusted Windows PowerShell 5.1 development machine, compare the ZIP hash with the value in the private handoff or originating chat. Extract to a fresh, short folder. Never extract over an existing project or case.
 2. From the extracted root, verify the internal manifest **before** generating any outputs. The included transfer verifier requires Windows PowerShell 5.1 and checks the complete file set, including hidden files. It is separate from the collector's Windows 7 compatibility target.
@@ -30,7 +34,7 @@ powershell.exe -NoProfile -File .\tests\Run-Tests.ps1
 
 The source package includes both launchers, all source and tests, empty CSV templates, development documentation, the VM runbook and results template. It omits generated cases, raw mobile conversations, live site settings, Git metadata and prior ZIP files. The original handoffs stay in the original workspace.
 
-The [private main branch](https://github.com/NicColen/lab-desktop-integrity-checker/tree/main) holds ongoing development. The V0.5.0-dev ZIP in `dist/` predates the first commit. Its manifest applies only to a fresh extraction of that ZIP. In a Git checkout, run the synthetic suite directly from the project root.
+The [private repository](https://github.com/NicColen/lab-desktop-integrity-checker/tree/main) was initialized with V0.5.0-dev. Check the version of your working copy before continuing. The ZIP in `dist/` predates the first commit. Its manifest applies only to a fresh extraction of that ZIP.
 
 ## Decisions to preserve
 
@@ -48,6 +52,7 @@ The [private main branch](https://github.com/NicColen/lab-desktop-integrity-chec
 | People and access | Accounts, local groups, privileges, logons, remote and local sessions, and per-computer SID comparisons. |
 | Files and devices | Approved folder audits, cautious links for unnamed deletions and external-device recognition. A device event cannot establish a transfer. Windows 7 is outside the documented 6416 range. |
 | Software and reliability | Software, updates, services, tasks, registry scope, firewall, Defender, interruptions, crashes and selected storage and driver events. Process creation and PowerShell script metadata are optional. Raw activity and 4657 payloads stay in the preserved source. |
+| V0.6 review | Source-local logon and path context, grouped presentations of duplicate records, a reduced management page and independent XML notes for individual events and coverage gaps. |
 
 IT prepares CompanyITAdmins.csv from the blank template. FileReviewPaths.csv is optional and controls file reporting. No site identities or approved folders have been supplied. Keep both local and protected. Do not request employee records in a chat.
 
@@ -58,6 +63,7 @@ IT prepares CompanyITAdmins.csv from the blank template. FileReviewPaths.csv is 
 | [README](README.md) and [project handoff](PROJECT_HANDOFF.md) | Setup, agreed behavior, unresolved points and prior decisions. |
 | [Collector](src/LabIntegrity.psm1) and [review logic](src/Review.ps1) | Acquisition, dispatch, provenance, account classification, reports and per-source coverage. Event-specific helpers are beside them. |
 | [File and device review](docs/FILE_DEVICE_REVIEW.md) and [activity review](docs/ACTIVITY_REVIEW.md) | Selection rules, source limitations and interpretation. |
+| [Reviewer guide](docs/REVIEW_WORKFLOW.md) | How to trace group members, interpret possible links, share a restricted summary and use `Add-LabReviewNote`. |
 | [Test suite](tests/Run-Tests.ps1), [validation record](docs/VALIDATION.md) and [research](docs/RESEARCH.md) | Reproducible synthetic checks, observed behavior and documented inputs. |
 | [Milestones](docs/INTEGRITY_CHECK_PLAN.md#milestones) and [six-guest matrix](docs/VM_RESULTS_TEMPLATE.csv) | Remaining scope and native testing. |
 
@@ -65,17 +71,17 @@ Open report.html and review.csv for the main review. Check coverage.csv before i
 
 ## Validation boundary
 
-The recorded V0.5 run passed **596 synthetic assertions** on Windows PowerShell 5.1.26100.10248. Independent checks verified 313 files in 11 cases. A separate 5,000-event mock process run took 19.876 seconds and peaked at 242.5 MiB. Event objects still accumulate in memory. This does not establish a safe production volume.
+The V0.6 run passed **687 synthetic assertions** on Windows PowerShell 5.1.26100.10248. Independent checks verified 814 files in 29 synthetic cases, including the load fixture. A 5,000-event mock process run took 26.443 seconds and peaked at 327.3 MiB. Event objects still accumulate in memory. This does not establish a safe production volume.
 
 Positive acquisition of a populated native EVTX, physical USB behavior, script policy, representative volume and interruptions, site configuration, and all six native OS and language combinations remain open. Local default script policy was Restricted. A disposable test process allowed the synthetic checks. No employee records were used. Check actual builds and available auditing before making claims.
 
-## Suggested V0.6 acceptance checks
+## V0.6 decisions to validate on target machines
 
-The four goals are in the milestone plan. The following implementation ideas are proposals for the next session.
+The four goals are implemented in the development tree. The following checks remain important with authorized lab-only inputs.
 
-1. **Correlation.** Keep associations explainable and source-aware. Test clock rollback, reboot boundaries, cross-desktop archives and reused identifiers. Leave conflicting evidence unresolved.
-2. **Duplicate presentation.** Group demonstrably equivalent records across overlapping exports only in a derived view. Show counts and all original references. Same record ID on different computers, channels or after a reset must never suffice.
-3. **Restricted summary.** Retain material observations, impact questions, evidence references, IT status and coverage limitations. Test that private identities, paths, settings and payloads stay out of management output.
-4. **Independent notes.** Keep reviewer decisions outside the sealed case. Test that annotations leave original evidence, hashes and the manifest unchanged. Preserve prior notes and unresolved questions.
+1. Check the conservative 30-minute and 4,096-position limits against authorized records. Verify rollback, restart, logoff and conflicting identifier boundaries without inferring a human actor.
+2. Compare `observations.csv` with real overlapping exports. Confirm every copy remains traceable and that `correlations.csv` uses each original's own source history.
+3. Verify the case reference, review questions, IT status and coverage gaps in `management-summary.html`. Confirm with the site which disclosure and storage controls apply.
+4. Retain `ManifestSHA256` independently. Verify note creation beside a protected copy under the actual permission and media policy. Check that older notes and all case bytes stay unchanged.
 
 Rerun the synthetic suite after code changes. Record actual results and still-open native checks in docs/VALIDATION.md. Keep new requirements and user decisions distinct from these initial suggestions.

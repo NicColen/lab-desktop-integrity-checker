@@ -2,7 +2,7 @@
 # Runtime deliberately avoids PowerShell 3+ syntax and external modules.
 Set-StrictMode -Version 2
 $ErrorActionPreference = 'Stop'
-$script:CollectorVersion = '0.5.0-dev'
+$script:CollectorVersion = '0.6.0-dev'
 $script:ActorPolicy = 'Compare supported subject SIDs. Keep session and affected accounts separate. Human review required.'
 
 $script:ModuleDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -20,6 +20,9 @@ $script:ModuleDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
 . (Join-Path $script:ModuleDirectory 'SoftwareEvents.ps1')
 . (Join-Path $script:ModuleDirectory 'ControlEvents.ps1')
 . (Join-Path $script:ModuleDirectory 'ReliabilityEvents.ps1')
+. (Join-Path $script:ModuleDirectory 'Associations.ps1')
+. (Join-Path $script:ModuleDirectory 'ManagementSummary.ps1')
+. (Join-Path $script:ModuleDirectory 'ReviewNotes.ps1')
 
 function New-Row($Values) { New-Object PSObject -Property $Values }
 function Test-RedirectingLink($Path) {
@@ -75,7 +78,8 @@ function Get-Sha256($Path) {
 $script:ToolSHA256 = @{}
 foreach ($file in @('LabIntegrity.psm1','SourceSelection.ps1','AuditEvents.ps1','Review.ps1','DesktopPolicy.ps1','AccountEvents.ps1','SessionEvents.ps1',
         'FileScope.ps1','FileEvents.ps1','DeviceEvents.ps1','FileReview.ps1',
-        'AutomationEvents.ps1','SoftwareEvents.ps1','ControlEvents.ps1','ReliabilityEvents.ps1')) {
+        'AutomationEvents.ps1','SoftwareEvents.ps1','ControlEvents.ps1','ReliabilityEvents.ps1',
+        'Associations.ps1','ManagementSummary.ps1','ReviewNotes.ps1')) {
     $script:ToolSHA256[$file] = Get-Sha256 (Join-Path $script:ModuleDirectory $file)
 }
 $launcher = Join-Path (Split-Path -Parent $script:ModuleDirectory) 'Invoke-LabDesktopIntegrityChecker.ps1'
@@ -400,14 +404,17 @@ function Convert-EventXml($Text,[bool]$CheckOrder=$true,$ReviewOptions=$null) {
             $values.ObjectName = ''
         }
     }
-    # Intervening records also need an unambiguous position. Do this extra
-    # work only for object audits and while evaluating a possible deletion.
+    # Intervening records can break source continuity even when filtered out.
     if ($CheckOrder -or $category -eq 'FileAudit') {
         $values.OrderUnambiguous = ($doc.SelectNodes('/e:Event/e:System',$ns).Count -eq 1 -and
             $s.SelectNodes('e:TimeCreated',$ns).Count -eq 1 -and $s.SelectNodes('e:EventRecordID',$ns).Count -eq 1 -and
             $s.SelectNodes('e:Channel',$ns).Count -eq 1 -and $s.SelectNodes('e:EventID',$ns).Count -eq 1 -and
             $s.SelectNodes('e:Provider',$ns).Count -eq 1 -and $id -cmatch '\A[0-9]+\z' -and
             !$s.SelectSingleNode('e:EventRecordID/* | e:TimeCreated/* | e:EventID/* | e:Channel/* | e:Provider/*',$ns))
+    }
+    if ($null -ne $ReviewOptions -and $category -ne 'Unrelated') {
+        foreach ($column in $script:AssociationColumns) { $values[$column] = '' }
+        $values.Trace = $null
     }
     New-Row $values
 }
@@ -492,7 +499,8 @@ function Invoke-LabCollection {
         $scopeHash = $scope.SHA256
         $scopeCount = $scope.Count
     } elseif ($ExpectedFileScopeSHA256) { throw 'An expected file scope digest requires a file path list.' }
-    $reviewOptions = @{Scope=$scope;IncludeProcessCreation=[bool]$IncludeProcessCreation;IncludeScriptMetadata=[bool]$IncludeScriptMetadata}
+    $reviewOptions = @{Scope=$scope;IncludeProcessCreation=[bool]$IncludeProcessCreation;IncludeScriptMetadata=[bool]$IncludeScriptMetadata;
+        CaseReference=('C-' + [Guid]::NewGuid().ToString('N'))}
     # Selecting individual files alone must not add live logs or sibling archives.
     if ($PSBoundParameters.ContainsKey('ArchiveFile')) {
         if (!$ArchiveFile) { throw 'ArchiveFile requires at least one EVTX file.' }
@@ -539,9 +547,10 @@ function Invoke-LabCollection {
         $null = New-Item -ItemType Directory -Path $out -ErrorAction Stop
         $null = New-Item -ItemType Directory -Path $evidence
         $startRecord = New-Row @{
-            Tool='Lab Desktop Integrity Checker'; Version=$script:CollectorVersion
+            Tool='Lab Desktop Integrity Checker'; Version=$script:CollectorVersion; CaseReference=$reviewOptions.CaseReference
             ModuleSHA256=(Get-Sha256 $MyInvocation.MyCommand.Module.Path)
             ToolSHA256=$script:ToolSHA256; ActorPolicy=$script:ActorPolicy
+            AssociationPolicy=$script:AssociationPolicy
             ITPolicyMode=$policyMode; ITMapSHA256=$mapHash; ITMapEntries=$mapCount
             FileScopeSHA256=$scopeHash; FileScopeEntries=$scopeCount
             IncludeProcessCreation=[bool]$IncludeProcessCreation; IncludeScriptMetadata=[bool]$IncludeScriptMetadata
@@ -655,6 +664,7 @@ function Invoke-LabCollection {
         $method = 'ByteCopy'; if ($source.Kind -eq 'Channel') { $method = 'LogicalChannelExport' }
         $row = New-Row @{Kind=$source.Kind;Source=$source.Source;AcquisitionMethod=$method;AcquisitionStatus='NotAcquired';IntegrityStatus='NotVerified';SourceBytes='';SourceLastWriteTimeUtc='';Status='Pending';Evidence=$dest;SourceHashBefore='';SourceHashAfter='';EvidenceSHA256='';EvidenceHashAfterRead='';Records=0;Matches=0;Unsupported=0;ParseFailures=0;FirstRecordId='';FirstRecordedTime='';LastRecordId='';LastRecordedTime='';StartedUtc=[DateTime]::UtcNow.ToString('o');FinishedUtc='';Error=''}
         $fileState = @{Pending=$null}
+        $sequence = @{Start=0;Reason='Start of source'}
         foreach ($key in $script:ActivityChannelColumns + @('SecurityRecords','FileMatches','DeviceMatches','FileReviewSkipped','FileComputerUnmapped',
                 'FileOutsideScope','FilePathUnusable','UnlinkedDeletes','ActivityMatches','ProcessCreationSkipped','ScriptMetadataSkipped','SourceOnlyPayloads')) {
             $row | Add-Member NoteProperty $key 0
@@ -693,9 +703,11 @@ function Invoke-LabCollection {
                     $row.Records++
                     try { $xml = $record.ToXml() } finally { $record.Dispose() }
                 }
-                try { $parsed = Convert-EventXml $xml ($null -ne $fileState.Pending) $reviewOptions }
+                try { $parsed = Convert-EventXml $xml $true $reviewOptions }
                 catch {
                     $fileState.Pending = $null
+                    $sequence.Start = 0
+                    $sequence.Reason = 'Parse failure'
                     $row.ParseFailures++
                     # XML error messages can echo parts of restricted text.
                     if ($row.ParseFailures -le 5) { $row.Error += ' XML parse error at source position ' + $row.Records + ' (' + $_.Exception.GetType().Name + ').' }
@@ -711,7 +723,9 @@ function Invoke-LabCollection {
                 }
                 if (-not $row.FirstRecordId) { $row.FirstRecordId=$parsed.RecordId; $row.FirstRecordedTime=$parsed.RecordedTime }
                 $row.LastRecordId=$parsed.RecordId; $row.LastRecordedTime=$parsed.RecordedTime
+                Update-RecordSequence $sequence $parsed $row.Records
                 if (Test-ReviewRecord $fileState $parsed $row $scope) {
+                    Set-RecordTrace $parsed $xml $sequence $row.Records ($events.Count+1)
                     $row.Matches++
                     if (@('UnsupportedSchema','BuildValidationRequired') -contains $parsed.Schema) { $row.Unsupported++ }
                     if ($parsed.PayloadHandling -eq 'PreservedSourceOnly') { $row.SourceOnlyPayloads++ }
@@ -722,6 +736,11 @@ function Invoke-LabCollection {
                     $parsed | Add-Member NoteProperty EvidenceIntegrity 'Verified'
                     $null = $events.Add($parsed)
                     $null = $sourceEvents.Add($parsed)
+                } elseif ($parsed.Category -eq 'FileAudit' -or $parsed.SkippedRule -eq 'ProcessCreation') {
+                    # A withheld subject may contradict the current logon ID.
+                    # Do not extract more fields or retain an out-of-scope path.
+                    $sequence.Start = 0
+                    $sequence.Reason = 'Activity excluded from review'
                 }
             }
             if ($row.ParseFailures) { $row.Status='Partial' }
@@ -763,12 +782,13 @@ function Invoke-LabCollection {
         'ActorClass','CompanyITAdminSid','ReviewFlag','ReviewReason','Summary','SourceStatus','EvidenceFile')
     $eventColumns += $script:IdentityColumns + @('ITMappingStatus','TargetSidComparison','MemberSidComparison')
     $eventColumns += $script:FileColumns + $script:FileLinkColumns + $script:DeviceColumns
-    $eventColumns += $script:ActivityColumns
+    $presentation = New-ReviewPresentation $events
+    $eventColumns += $script:ActivityColumns + $script:AssociationColumns
     Write-TableCsv $events (Join-Path $out 'events.csv') $eventColumns
     Write-TableCsv @($events | Where-Object { $_.Category -like 'Clock*' }) (Join-Path $out 'clock.csv') $eventColumns
     Write-TableCsv @($events | Where-Object { $_.Category -like 'TimeZone*' }) (Join-Path $out 'timezone.csv') $eventColumns
     Write-Provenance $coverage (Join-Path $out 'coverage.clixml')
-    $review = Write-ReviewReport $events $coverage $out $CompanyITAdminSid $desktopPolicy $scope $reviewOptions
+    $review = Write-ReviewReport $events $coverage $out $CompanyITAdminSid $desktopPolicy $scope $reviewOptions $presentation
     $run = $startRecord
     $run.State = 'Collected'
     $run | Add-Member NoteProperty FinishedUtc ([DateTime]::UtcNow.ToString('o'))
@@ -779,6 +799,7 @@ function Invoke-LabCollection {
     Write-Provenance $run (Join-Path $out 'run.clixml')
     $hashes = @(Get-ChildItem -LiteralPath $out -Recurse -Force -ErrorAction Stop | Where-Object { -not $_.PSIsContainer } | ForEach-Object { New-Row @{Path=$_.FullName.Substring($out.Length+1);SHA256=(Get-Sha256 $_.FullName);Bytes=$_.Length} })
     Write-TableCsv $hashes (Join-Path $out 'manifest-sha256.csv') @('Path','SHA256','Bytes')
-    New-Row @{OutputDirectory=$out;Sources=$sources.Count;CandidateEvents=$events.Count;Coverage=$coverage;Review=$review}
+    New-Row @{OutputDirectory=$out;Sources=$sources.Count;CandidateEvents=$events.Count;Coverage=$coverage;Review=$review;
+        CaseReference=$reviewOptions.CaseReference;ManifestSHA256=(Get-Sha256 (Join-Path $out 'manifest-sha256.csv'))}
 }
-Export-ModuleMember -Function Invoke-LabCollection,Convert-EventXml,Get-Sha256,Get-FailureStatus
+Export-ModuleMember -Function Invoke-LabCollection,Convert-EventXml,Get-Sha256,Get-FailureStatus,Add-LabReviewNote
