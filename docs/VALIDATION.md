@@ -1,5 +1,53 @@
 # Validation and release gates
 
+## Remote workstation transfer rehearsal — 17 December 2026
+
+On the originating Windows 11 laptop, a clean Windows PowerShell 5.1 extraction of the [remote handoff](../SESSION_HANDOFF.md) passed the 79-file manifest check. A new working copy passed 687 core assertions, 17 case checks, 31 matrix checks and 33 pilot checks using a process-only development policy. The guest worksheet still showed 270 pending Windows observations and 270 pending collector verdicts. All eight USB worksheet entries were pending.
+
+Applying the bundled patch to a fresh local clone at `3e77dac` reproduced all 76 project files byte for byte, including the 23 changed or new files. Rebuilding the USB kit from that checkout reproduced the contents of all 26 files in revision 2. The ZIP containers have different hashes because packaging can change metadata. Use the supplied revision 2 digest only for the supplied ZIP.
+
+This was a local transfer rehearsal. No remote workstation session, live account lookup, native log acquisition or guest tests ran. Verify the separate outer digest on receipt and repeat the checks on the destination.
+
+## Quick USB pilot, launcher revision 2 — 17 December 2026
+
+The [revised launchers](QUICK_PILOT.md) and operator card are the only three changed files in `LDIC-USB-Pilot-0.6.0-dev-r2.zip`. Its SHA-256 is `9DD1E9F268B49FEB7167A6F6381A4C5A7B3108EF78315C0074A95786D289D421`. All 26 application files matched the archive after the SanDisk update. Existing results were preserved.
+
+- Windows 11 development host, installed Windows PowerShell 5.1. All 33 [pilot assertions](../tests/QuickPilot.Tests.ps1) passed on both 32-bit and 64-bit engines. The 64-bit collector suite passed 687 assertions.
+- An early development launch inherited PowerShell 7 module paths and reported an unknown policy. The revision sets the module path locally for each batch file. Both packaged CMD files were then tested from a fresh extraction and directly on USB. No process policy override was inherited. The live prompt cancelled on a blank account before lookup. Cancellation in the fresh extraction left no Results folder. The sample ran without extra launch arguments and reported Bypass, one fictional IT subject and one other subject.
+- Separate Windows PowerShell processes reported Restricted before launch, after cancellation and after the sample. All five policy scopes remained Undefined. The calling shell's module path was unchanged. The independent host checker verified 22 files, two synthetic records and two groups on USB against manifest SHA-256 `e0b418dc82d1da98a528c543aa59a588dd8b0425f363fcf4ce2e9f798ac6264e`.
+- These checks cover local startup and synthetic data only. Enforced company policies, elevated execution, real account resolution, native EVTX exports, ejection and transfer, and the six guest combinations remain open. No live event logs or employee records were accessed.
+
+## Original quick USB pilot — 17 December 2026
+
+The [standalone pilot](QUICK_PILOT.md) uses the unchanged V0.6.0-dev collector from `3e77dac`. The development host packaged 26 files in `LDIC-USB-Pilot-0.6.0-dev.zip` and checked the 18 collector files against Git. The ZIP SHA-256 was `EF9DB8C13EAA7773A432C4A5756324EB165FFA2AA470DDF1E7CEDA13DC1ADAAD`. This package is separate from the original validation ZIP.
+
+| Check | Observed on the Windows 11 development laptop |
+|---|---|
+| [Pilot tests](../tests/QuickPilot.Tests.ps1) | 28 checks passed in both installed 64-bit and 32-bit Windows PowerShell 5.1. The native helper compiled. Account and computer lookups, channel discovery, exports and readers were simulated. The tests covered a Chinese name, rejected accounts, selection, cancellation, identity change, exact SID matching, unmapped names, disabled logs, denied access, unavailable metadata, no matches, unsupported schema, digest mismatches and withheld attribution. |
+| [Collector tests](../tests/Run-Tests.ps1) | 687 assertions passed in installed 64-bit Windows PowerShell 5.1 using synthetic data, including the deliberately invalid generated EVTX test. |
+| Fresh ZIP extraction | The packaged sample passed. A blank account cancelled with no new results. Changing a helper in a disposable copy stopped startup before collection. |
+| USB | The 26 copied files matched the ZIP on read-back from the NTFS SanDisk. The original manual kit was left in place. Default PowerShell startup from USB was blocked by Restricted. The sample ran from USB in an authorized development process with a process-only policy. No persistent policy changes were made. |
+| USB sample report | Two synthetic XML fixtures gave one IT subject and one other account. The separate host verifier confirmed 22 case files, two records and two groups against manifest SHA-256 `c8478b3532b188d3453dc4d14c20a067b3509e87b9a202a3f21b8557f60175be`. This was a same-host check before ejection. |
+
+**Still open.** No real accounts, employee records or live logs were queried. Native local SID lookup, direct group membership on English and Chinese systems, fully qualified event computer matching, live EVTX export, actual access rights, ordinary launcher permission on the spare, transfer after ejection and the existing offline acceptance worksheet remain unverified. The sample does not establish release readiness on Windows 7, 10 or 11. No VM verdicts changed.
+
+## V1.0 validation in progress — 15 December 2026
+
+**Candidate under test** · V0.6.0-dev from private Git commit `3e77dacd71cc2d210005d45b69b131fa91796dfc`. The validation tools are separate Windows PowerShell 5.1 host scripts. The collector and its PowerShell 2.0 portability target are unchanged. [Receiving and test instructions](../START-HERE-LAB.md)
+
+| Local check | Actual result |
+|---|---|
+| Source snapshot | The 18-file V0.6 revision passed 687 assertions before publication. GitHub's private main branch, commit, tree and all 64 file entries matched. |
+| Clean 32-bit run | Verified 43 files against the published Git blobs in a fresh Unicode directory. The installed SysWOW64 Windows PowerShell passed 687 assertions and exited zero. |
+| Clean 64-bit run | Verified the same 43 files independently in a second Unicode directory. The installed System32 Windows PowerShell passed 687 assertions and exited zero. |
+| [Case verifier](../tools/Test-LabCase.ps1) | 17 [synthetic checks](../tests/CaseVerification.Tests.ps1) passed. Included hidden files, literal brackets, moved copies, digest mismatch, missing or extra files, redirected folders, malformed inventories and inconsistent report references, checkpoint, no-match and grouping claims. |
+| Case reconciliation | The verifier accepted 28 generated case directories containing 796 manifest entries, 170 event rows, 156 groups, five links and 42 coverage flags. This development sweep recomputed the reference from each generated manifest to test consistency. Independent retention and transport are still required in the lab. |
+| [Ledger checker](../tools/Test-ValidationMatrix.ps1) | 31 [synthetic checks](../tests/Matrix.Tests.ps1) passed on fictional records. The blank matrix retains both verdicts as Pending on every row. The tool checks documentation and consistency only. It does not inspect any referenced artifacts. |
+
+**Environment.** One Windows 11 laptop, edition ID `CoreCountrySpecific`, build 26300.10251, both installed Windows PowerShell engines 5.1.26100.10248, CLR 4.0.30319.42000. Both shells reported UI culture `en-US` and formatting culture `zh-CN`. Both reported Restricted as their default execution policy. The development tests used a process-only execution policy. These runs establish neither bilingual native coverage nor script permission on a lab PC. No system settings changed. The suites used generated data, mocked readers and a deliberately invalid generated EVTX. No production records or native live channels were read.
+
+**Open gates.** All six guest builds and both verdicts for [45 scenarios per guest](VM_RESULTS_TEMPLATE.csv) remain pending. No guest manager surfaced in the current command lookup for Hyper-V, VirtualBox, VMware, QEMU or Windows Sandbox. No removable volumes were reported during the drive-type check. Physical media and [eight separate pilot checks](USB_RESULTS_TEMPLATE.csv) remain untested. The first positive test still requires a known, authorized populated EVTX, an independently verified account map and a comparison on the actual Windows build. Native exports, actual auditing, time-zone interpretations, Windows 7 SP1 PowerShell 2.0, localized report rendering and real interruptions need separate validation. Keep deliberate clock changes confined to authorized disposable guests.
+
 ## V0.6.0-dev review workflow — 15 December 2026
 
 **687 assertions passed** in [Run-Tests.ps1](../tests/Run-Tests.ps1) using installed Windows PowerShell 5.1.26100.10248. The test process used `-NoProfile -ExecutionPolicy Bypass`. The full suite ran outside the restricted environment for the existing deliberately invalid EVTX reader check. Positive cases used generated XML and mocked readers. No production records, live channels or employee accounts were accessed. No clocks, zones, auditing, channel configuration or persistent execution policy were changed.

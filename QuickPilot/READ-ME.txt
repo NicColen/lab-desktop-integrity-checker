@@ -1,0 +1,40 @@
+LAB DESKTOP INTEGRITY CHECKER     |     USB PILOT     |     V0.6.0-dev
+
+Extract the entire USB-Pilot folder to an approved, protected USB drive.
+Use a clean spare Windows desktop. Keep the folder out of sync services.
+Do not run from inside the ZIP. Check the ZIP hash before first use.
+Both launchers request a temporary PowerShell execution policy (Bypass)
+for this run and any child sessions. Your saved settings stay unchanged.
+Use only a verified copy. If Windows blocks it, stop and ask IT.
+
+TRY THE SAMPLE
+
+Double-click TEST-ONLY.cmd. Expect "Sample test passed" with one fictional IT
+subject and one other subject. It tests saving, comparing, hashing and
+reporting. No account lookup or live event logs are used.
+
+RUN THE SPARE DESKTOP PILOT
+
+1. Right-click START-PILOT.cmd and choose Run as administrator if approved.
+   Type the designated local IT account name only. Never type a password
+   into this tool. The account must be enabled and directly in the local
+   Administrators group. It cannot be the built-in Administrator.
+2. Press Enter for Security alone or type numbers like 1,2 for Security
+   and System. The next screen shows the exact account, local SID, computer,
+   selected logs and destination. Verify the company's designation.
+3. Type COLLECT only if every selected log is approved in full and contains
+   no employee data. Any other response cancels. Leave the drive connected
+   until the command window says it is finished.
+
+READ THE RESULT
+
+Open PILOT-RESULT.html inside the new Results folder shown on screen.
+TEST folders contain fictional samples. LIVE folders hold restricted
+evidence. Keep the whole run together and record the case manifest SHA-256
+separately before transfer. Safely eject the USB when finished.
+
+Check coverage, missing account comparisons and other subjects in the detailed
+review. A completed export does not prove the PC is clean. A SID match does
+not prove approval. A different recorded computer name needs manual review.
+If the run stops or the report is missing, preserve the partial folder.
+Do not alter the case. Use a new run for a retry.

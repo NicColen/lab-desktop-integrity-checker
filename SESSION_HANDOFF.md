@@ -1,40 +1,88 @@
-# Lab Desktop Integrity Checker
+# Lab Desktop Integrity Checker · Remote workstation handoff
 
-**15 December 2026 · V0.6.0-dev · Development handoff**
+**17 December 2026 · Collector V0.6.0-dev · USB pilot revision 2 · V1.0 validation in progress**
 
-The tool reviews Windows records for issues that might affect a laboratory test. It runs offline using installed Windows PowerShell and produces a review list for a person to assess. V0.6 adds the [review workflow](docs/REVIEW_WORKFLOW.md). The next planned milestone is V1.0 validation. Deployment remains open.
+The current task is to validate the existing checker on an authorized, clean spare Windows desktop. First verify the project transfer. The collector reviews Windows records offline and flags candidates for a person to assess. It has no production clearance. The last local USB run used fictional records. The live launcher was cancelled before account lookup.
 
-## Resume in another session
+## Resume in a new session
 
-Copy this request into a new chat when you want to continue.
+> Continue Lab Desktop Integrity Checker from the verified 17 December 2026 remote handoff. Read AGENTS.md, SESSION_HANDOFF.md, PROJECT_HANDOFF.md, README.md, docs/QUICK_PILOT.md and docs/VALIDATION.md. Check the source baseline and the revision 2 launchers. Preserve existing work and any handoffs. Run the synthetic checks on a working copy. Then help me with the first authorized spare-desktop pilot and the remaining V1.0 gates. Do not query real accounts or logs as a development test, use employee data, or change system settings. Keep each desktop's designated IT SID separate and distinguish verified observations from research and open work.
 
-> Continue Lab Desktop Integrity Checker from the V0.6.0-dev workspace. Read SESSION_HANDOFF.md, AGENTS.md, PROJECT_HANDOFF.md, README.md, docs/REVIEW_WORKFLOW.md, docs/INTEGRITY_CHECK_PLAN.md and docs/VALIDATION.md. Verify the source version and available tools. Preserve prior handoffs, evidence and individual IT SID matching per desktop. Use only synthetic data unless lab-only inputs are explicitly authorized. Review the remaining V1.0 gates and prepare the controlled validation work. Do not access employee records or change system settings. Claim only checks actually performed.
+## 1. Continue from GitHub
 
-On mobile, this summary is enough for planning. For development use the source folder containing `src/Associations.ps1`, `src/ManagementSummary.ps1` and `src/ReviewNotes.ps1`. Confirm the collector version in `src/LabIntegrity.psm1`. The V0.5 handoff ZIP and the V0.1.2 Hyper-V lab transfer predate these changes.
-
-## Verify the desktop copy
-
-For V0.6, run `powershell.exe -NoProfile -File .\tests\Run-Tests.ps1` from the current project root when script policy permits. Compare the results with [validation](docs/VALIDATION.md). The previous ZIP verifier applies to the archived package only.
-
-### Historical V0.5 ZIP
-
-1. On a trusted Windows PowerShell 5.1 development machine, compare the ZIP hash with the value in the private handoff or originating chat. Extract to a fresh, short folder. Never extract over an existing project or case.
-2. From the extracted root, verify the internal manifest **before** generating any outputs. The included transfer verifier requires Windows PowerShell 5.1 and checks the complete file set, including hidden files. It is separate from the collector's Windows 7 compatibility target.
-3. Run the synthetic suite using the installed Windows PowerShell when local policy permits. A successful run writes a new folder under test-results. Use a clean extraction if checking the original package manifest again.
+Use the current `main` branch of the [private repository](https://github.com/NicColen/lab-desktop-integrity-checker) on the remote workstation. A full clone includes the pilot, host tools, tests, handoff and packaged ZIPs. Skip the offline patch and transfer-manifest steps when using this checkout.
 
 ~~~powershell
-# In the directory containing the ZIP
-Get-FileHash -Algorithm SHA256 -LiteralPath .\LDIC-0.5.0-dev-session-handoff.zip
-
-# In the freshly extracted root
-powershell.exe -NoProfile -File .\tools\Verify-LabTransfer.ps1
-# Check the verifier succeeded before running the tests
-powershell.exe -NoProfile -File .\tests\Run-Tests.ps1
+$work = Join-Path $env:LOCALAPPDATA 'LDIC-Dev-1217'
+if (Test-Path -LiteralPath $work) { throw 'Choose a new clone location.' }
+git clone --branch main https://github.com/NicColen/lab-desktop-integrity-checker.git $work
+if ($LASTEXITCODE) { throw 'Clone failed.' }
+Set-Location -LiteralPath $work
+git status --short --branch
 ~~~
 
-The source package includes both launchers, all source and tests, empty CSV templates, development documentation, the VM runbook and results template. It omits generated cases, raw mobile conversations, live site settings, Git metadata and prior ZIP files. The original handoffs stay in the original workspace.
+For an existing clean checkout on `main`, run `git pull --ff-only origin main`. Preserve any local changes before updating. Continue with section 3 from the project root.
 
-The [private repository](https://github.com/NicColen/lab-desktop-integrity-checker/tree/main) was initialized with V0.5.0-dev. Check the version of your working copy before continuing. The ZIP in `dist/` predates the first commit. Its manifest applies only to a fresh extraction of that ZIP.
+Use the [revision 2 pilot ZIP](dist/LDIC-USB-Pilot-0.6.0-dev-r2.zip) and [digest](dist/LDIC-USB-Pilot-0.6.0-dev-r2.zip.sha256) for the spare desktop. All 18 collector files still match `3e77dacd71cc2d210005d45b69b131fa91796dfc`. The [pilot builder](tools/New-QuickPilot.ps1) requires that commit in local Git history and checks the collector against it. Use a fresh output name. Review the pinned baseline and version before packaging a changed collector.
+
+## 2. Offline transfer option
+
+The [handoff ZIP](dist/LDIC-Remote-2026-12-17.zip) and [SHA-256 companion](dist/LDIC-Remote-2026-12-17.zip.sha256) preserve the earlier 17 December snapshot. Keep the original digest separately. Its embedded notes and patch describe restoring the 23 changes onto the old `3e77dac` baseline before publication. Current `main` already includes those changes. The snapshot contains only blank site templates and pending worksheets. Original [historical chat exports](docs/HANDOFF_INVENTORY.md) remain on the originating machine.
+
+On the recipient's trusted Windows development workstation, use installed Windows PowerShell 5.1 from the directory containing the two transfer files. Use a fresh, short, local folder outside cloud sync. The example uses your local application-data folder. If a policy blocks a command, stop and arrange an approved environment.
+
+~~~powershell
+$ErrorActionPreference = 'Stop'
+$zip = (Resolve-Path -LiteralPath '.\LDIC-Remote-2026-12-17.zip').Path
+$expected = (Read-Host 'Paste the ZIP SHA-256 retained separately').Trim()
+$sidecar = ((Get-Content -LiteralPath ($zip + '.sha256') -Raw).Trim() -split '\s+')[0]
+$actual = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+if ($actual -ne $expected -or $actual -ne $sidecar) { throw 'Stop. ZIP hash mismatch.' }
+$master = Join-Path $env:LOCALAPPDATA 'LDIC-Master-1217'
+if (Test-Path -LiteralPath $master) { throw 'Choose an unused master folder.' }
+Expand-Archive -LiteralPath $zip -DestinationPath $master
+& (Join-Path $master 'tools\Verify-LabTransfer.ps1')
+~~~
+
+Expect **79 verified transfer files**. The manifest excludes itself. Keep the verified master unchanged. Avoid writing tests, account maps, Git metadata or case files into the master. The outer ZIP hash is the independent check on the bundled verification script.
+
+**Offline working copy.** For inspection and testing, copy the verified directory to a fresh location. No Git or network connection is needed. Leave the patch unapplied because this snapshot already contains its changes.
+
+~~~powershell
+$work = Join-Path $env:LOCALAPPDATA 'LDIC-Work-1217'
+if (Test-Path -LiteralPath $work) { throw 'Choose an unused working folder.' }
+Copy-Item -LiteralPath $master -Destination $work -Recurse -Force
+Set-Location -LiteralPath $work
+~~~
+
+## 3. Establish a local baseline
+
+On the writable copy, use installed Windows PowerShell 5.1 with site permission. The host tools and pilot regression suite require 5.1. Keep the collector compatible with stock Windows 7 SP1. These checks use fictional data.
+
+~~~powershell
+foreach ($suite in 'Run-Tests','CaseVerification.Tests','Matrix.Tests','QuickPilot.Tests') {
+    powershell.exe -NoLogo -NoProfile -File (".\tests\" + $suite + '.ps1')
+    if ($LASTEXITCODE) { throw ("Failed suite " + $suite) }
+}
+.\tools\Test-ValidationMatrix.ps1 -ResultsPath .\docs\VM_RESULTS_TEMPLATE.csv
+~~~
+
+| Suite | Source workstation result | What it checks |
+|---|---:|---|
+| Core | 687 | Parsing, acquisition failures, attribution and review |
+| Case verification | 17 | Saved inventory, hashes and report consistency |
+| Matrix | 31 | Guest ledger completeness and validation rules |
+| Quick pilot | 33 | Local account mocks, consent, temporary launcher settings and reports |
+
+The source laptop ran the pilot suite in both 32-bit and 64-bit Windows PowerShell 5.1. The actual USB sample yielded one fictional IT subject and one other subject. The independent case check verified 22 files. Fresh processes retained the original Restricted policy. Compare the receiving machine's actual results with [the validation record](docs/VALIDATION.md). A clean synthetic result cannot establish native EVTX behavior.
+
+## 4. Next operator decision and open gates
+
+1. **Start with the pilot on a clean spare.** Verify the nested ZIP's SHA-256 against `9DD1E9F268B49FEB7167A6F6381A4C5A7B3108EF78315C0074A95786D289D421`. Extract the full USB-Pilot folder to a fresh location on an approved, protected USB. Drive letters vary. Never copy an old Results folder into the development project. Follow [the short pilot guide](docs/QUICK_PILOT.md).
+2. **Run TEST-ONLY.cmd first.** Both revision 2 CMDs have approval for a temporary PowerShell process policy and use a local module path for compatibility. They leave saved policies alone. Company controls may block launch. This approval is limited to the pilot workflow. The manual collector and VM runbook retain their own instructions.
+3. **Run START-PILOT.cmd only with authorization for the entire selected logs.** Enter a bare local IT name, never a password. For the smallest test press Enter for Security only. Independently confirm the designated account, full SID, computer, log scope and destination. Type COLLECT after approval. The helper rechecks the account and writes a per-run map. Review PILOT-RESULT.html and the Case folder. Save the manifest digest separately, eject safely, verify with [Test-LabCase](tools/Test-LabCase.ps1) on a trusted host and compare a known candidate against its XML. Record missing sources or attribution as gaps.
+4. **Complete the independent offline and media checks.** The manual [Start-Integrity-Check.cmd](Start-Integrity-Check.cmd) uses an approved map for historical evidence. Obtain a known populated lab-only saved EVTX and matching computer assignment. Follow the [offline procedure](docs/DISPOSABLE_VM_VALIDATION.md#start-with-a-known-saved-file). All eight [physical USB acceptance rows](docs/USB_RESULTS_TEMPLATE.csv) still need their own recorded outcomes. Keep filled worksheets and any case data outside this project.
+5. **Finish V1.0 validation.** Use the [six-guest runbook](docs/DISPOSABLE_VM_VALIDATION.md) and a protected working copy of the [VM worksheet](docs/VM_RESULTS_TEMPLATE.csv). All 45 scenarios per guest are pending across Windows 7 SP1, 10 and 11 in English and Chinese. Record both the Windows observation and collector verdict for each of the 270 rows. The ledger checker checks claims only. Native account lookup, real export and parsing, locale and build-specific schemas, policy, interruptions, volume and transfer remain open.
 
 ## Decisions to preserve
 
@@ -54,7 +102,7 @@ The [private repository](https://github.com/NicColen/lab-desktop-integrity-check
 | Software and reliability | Software, updates, services, tasks, registry scope, firewall, Defender, interruptions, crashes and selected storage and driver events. Process creation and PowerShell script metadata are optional. Raw activity and 4657 payloads stay in the preserved source. |
 | V0.6 review | Source-local logon and path context, grouped presentations of duplicate records, a reduced management page and independent XML notes for individual events and coverage gaps. |
 
-IT prepares CompanyITAdmins.csv from the blank template. FileReviewPaths.csv is optional and controls file reporting. No site identities or approved folders have been supplied. Keep both local and protected. Do not request employee records in a chat.
+For the manual guided workflow, IT prepares CompanyITAdmins.csv from the blank template. The live pilot creates its own map beside each case. FileReviewPaths.csv is optional and controls file reporting. No site identities or approved folders have been supplied. Keep both local and protected. Do not request employee records in a chat.
 
 ## Where to work
 
@@ -69,11 +117,7 @@ IT prepares CompanyITAdmins.csv from the blank template. FileReviewPaths.csv is 
 
 Open report.html and review.csv for the main review. Check coverage.csv before interpreting results. events.csv, clock.csv, timezone.csv, file-device.csv and activity.csv retain supporting references. Inspect run.clixml, evidence and manifest-sha256.csv for provenance. Protect the whole case.
 
-## Validation boundary
-
-The V0.6 run passed **687 synthetic assertions** on Windows PowerShell 5.1.26100.10248. Independent checks verified 814 files in 29 synthetic cases, including the load fixture. A 5,000-event mock process run took 26.443 seconds and peaked at 327.3 MiB. Event objects still accumulate in memory. This does not establish a safe production volume.
-
-Positive acquisition of a populated native EVTX, physical USB behavior, script policy, representative volume and interruptions, site configuration, and all six native OS and language combinations remain open. Local default script policy was Restricted. A disposable test process allowed the synthetic checks. No employee records were used. Check actual builds and available auditing before making claims.
+The 5,000-event mock process run used about 327 MiB at peak. The collector still accumulates event objects in memory. Measure actual volumes on approved inputs before setting any production limit.
 
 ## V0.6 decisions to validate on target machines
 
