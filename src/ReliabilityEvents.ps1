@@ -64,7 +64,7 @@ function Get-ReliabilityEvent($Id,$Version,$Fields,$System,$Ns,$Provider,$Channe
     if ($versions -cnotcontains $Version) { $issues += 'Missing or unsupported event version' }
     $levels = $System.SelectNodes('e:Level',$Ns)
     $level = ''
-    if ($levels.Count -eq 1 -and !$levels[0].SelectSingleNode('*')) { $level = $levels[0].InnerText }
+    if ($levels.Count -eq 1 -and !$levels.Item(0).SelectSingleNode('*')) { $level = $levels.Item(0).get_InnerText() }
     if ($category -eq 'StorageHealth' -or $category -eq 'DriverHealth') {
         # NTFS 98 also has informational variants, including healthy volumes.
         if (@('4','5') -contains $level) { return $null }
@@ -75,7 +75,7 @@ function Get-ReliabilityEvent($Id,$Version,$Fields,$System,$Ns,$Provider,$Channe
     } elseif ($levels.Count -and $level -cnotmatch '\A[0-5]\z') {
         $issues += 'Invalid or ambiguous level'
     }
-    $doc = $System.OwnerDocument
+    $doc = $System.get_OwnerDocument()
     $nodes = $doc.SelectNodes('/e:Event/e:EventData/e:Data',$Ns)
     if ($doc.SelectNodes('/e:Event/e:EventData',$Ns).Count -ne 1 -or
         $doc.SelectSingleNode('/e:Event/e:UserData | /e:Event/e:EventData/e:Data/*',$Ns) -or !$nodes.Count) {
@@ -107,8 +107,8 @@ function Get-ReliabilityEvent($Id,$Version,$Fields,$System,$Ns,$Provider,$Channe
             }
         } elseif ($Id -eq '6008') {
             # The original shutdown time and date are locale-dependent strings.
-            if ($nodes.Count -lt 2 -or $nodes[0].GetAttribute('Name') -or $nodes[1].GetAttribute('Name') -or
-                !$nodes[0].InnerText.Trim() -or !$nodes[1].InnerText.Trim()) {
+            if ($nodes.Count -lt 2 -or $nodes.Item(0).GetAttribute('Name') -or $nodes.Item(1).GetAttribute('Name') -or
+                !$nodes.Item(0).get_InnerText().Trim() -or !$nodes.Item(1).get_InnerText().Trim()) {
                 $issues += 'Missing positional shutdown time or date'
             } else { $detail = 'Review the original local time and date in the preserved event' }
         } elseif ($Id -eq '1000') {
@@ -117,8 +117,8 @@ function Get-ReliabilityEvent($Id,$Version,$Fields,$System,$Ns,$Provider,$Channe
             $image = [string]$Fields['AppName']
             $exception = [string]$Fields['ExceptionCode']
             if (!$Fields.Count -and $nodes.Count -ge 7) {
-                $image = $nodes[0].InnerText
-                $exception = $nodes[6].InnerText
+                $image = $nodes.Item(0).get_InnerText()
+                $exception = $nodes.Item(6).get_InnerText()
             }
             if (($levels.Count -and $level -ne '2') -or !$image.Trim() -or
                 $exception -notmatch '\A(?:0x)?[0-9a-f]{8}\z') {
@@ -129,7 +129,7 @@ function Get-ReliabilityEvent($Id,$Version,$Fields,$System,$Ns,$Provider,$Channe
             }
         } elseif ($Id -eq '1001' -and $Channel -ceq 'Application') {
             $kind = [string]$Fields['EventName']
-            if (!$Fields.Count -and $nodes.Count -ge 3) { $kind = $nodes[2].InnerText }
+            if (!$Fields.Count -and $nodes.Count -ge 3) { $kind = $nodes.Item(2).get_InnerText() }
             if (!$kind.Trim()) { $issues += 'Missing Windows error report type' }
             elseif (@('APPCRASH','BEX','BEX64','AppHangB1','MoAppCrash','BlueScreen','LiveKernelEvent') -contains $kind) {
                 $detail = 'Report type ' + $kind
@@ -149,7 +149,7 @@ function Get-ReliabilityEvent($Id,$Version,$Fields,$System,$Ns,$Provider,$Channe
             }
         } else {
             $hasContext = $false
-            foreach ($node in $nodes) { if ($node.InnerText.Trim()) { $hasContext = $true; break } }
+            foreach ($node in $nodes) { if ($node.get_InnerText().Trim()) { $hasContext = $true; break } }
             if (!$hasContext) { $issues += 'Empty storage context' }
         }
     }

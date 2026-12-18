@@ -44,7 +44,15 @@ try {
     . (Join-Path $app 'Pilot.ps1')
     $outcome = Invoke-QuickPilot -Kit $kit -KitHash $digest -TestOnly:$TestOnly
     if ($outcome) {
-        Write-Host $outcome.Status
+        if ($TestOnly -and $outcome.SampleCounts) { Write-Host $outcome.SampleCounts }
+        if (!$TestOnly -and $outcome.LiveSummary) { Write-Host $outcome.LiveSummary }
+        if ($outcome.Incomplete) {
+            if ($outcome.Status -like 'Review needed*') { Write-Host $outcome.Status -ForegroundColor Yellow }
+            else { Write-Host $outcome.Status -ForegroundColor Red }
+            if ($TestOnly) { Write-Host 'STOP. Do not run START-PILOT.cmd. Keep the sample report.' -ForegroundColor Red }
+        } else { Write-Host $outcome.Status -ForegroundColor Green }
+        Write-Host 'To open the report, press Windows+E and select the USB drive.'
+        Write-Host 'Follow the folders below and double-click PILOT-RESULT (the .html ending may be hidden).'
         Write-Host ('Open this file in the Results folder: ' + $outcome.Report)
         if ($outcome.Manifest) { Write-Host ('Retain the case manifest SHA-256 separately: ' + $outcome.Manifest) }
         if ($outcome.Incomplete) { exit 2 }

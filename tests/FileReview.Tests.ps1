@@ -142,6 +142,7 @@
             @('unreadable XML',$deleteRight,'<Invalid>',$deleteObject),
             @('handle closed',$deleteRight,$close,$deleteObject),
             @('clock changed',$deleteRight,$clock,$deleteObject),
+            @('audit loss',$deleteRight,(Event 'Microsoft-Windows-Eventlog' 1101 0 '<UserData><AuditEventsDropped xmlns="http://manifests.microsoft.com/win/2004/08/windows/eventlog"><Reason>0</Reason></AuditEventsDropped></UserData>'),$deleteObject),
             @('log cleared',$deleteRight,$cleared,$deleteObject)
         )
         $check = {
@@ -178,6 +179,8 @@
         & $module { param($Rows) $script:FileTestRecords = $Rows } $seq
         $boundaries = Join-Path $testRoot 'file-boundaries'
         $rejected = Invoke-LabCollection @options -OutputDirectory $boundaries
+        Assert ($rejected.Coverage[0].AuditLossEvents -eq 1 -and $rejected.Review.AuditLossEvents -eq 1 -and
+            @(Import-Csv (Join-Path $boundaries 'review.csv') | Where-Object { $_.SourceStatus -eq 'AuditLoss' }).Count -eq 1) 'verified partial source retains a separate audit-loss warning'
         Assert ($rejected.Coverage[0].ParseFailures -eq 1 -and $rejected.Coverage[0].UnlinkedDeletes -eq $tests.Count -and
             $rejected.Coverage[0].Status -eq 'Partial' -and
             !(Import-Csv (Join-Path $boundaries 'review.csv') | Where-Object { $_.EventId -eq '4660' })) 'partial read and all conflicting contexts leave deletion paths unresolved'

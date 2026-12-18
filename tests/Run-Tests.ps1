@@ -25,6 +25,39 @@ $legacyLookups = @(Get-ChildItem -LiteralPath (Join-Path $root 'src') -Filter '*
     [IO.File]::ReadAllText($_.FullName) -match '(?i)\.PSObject\b'
 })
 Assert ($legacyLookups.Count -eq 0) 'collector and reports avoid the intrinsic property lookup seen in the Windows 7 failure'
+# The Windows 7 PS2 sample failed on a one-node XPathNodeList even though
+# the same input passed on the newer host. Check all parser assignments.
+$unsafeNodeAccess = @()
+foreach ($sourceFile in (Get-ChildItem -LiteralPath (Join-Path $root 'src') -Filter '*.ps*1')) {
+    $code = [IO.File]::ReadAllText($sourceFile.FullName)
+    foreach ($assignment in [regex]::Matches($code,'(?i)(\$\w+)\s*=\s*\$[\w.()]+\.SelectNodes\(')) {
+        if ($code -match ([regex]::Escape($assignment.Groups[1].Value) + '\s*\[')) {
+            $unsafeNodeAccess += $sourceFile.Name
+        }
+    }
+}
+Assert (!$unsafeNodeAccess.Count) ('XML node lists avoid bracket access on Windows PowerShell 2 ' + ($unsafeNodeAccess -join ', '))
+$runtimeText = [IO.File]::ReadAllText((Join-Path $root 'src\LabIntegrity.psm1'))
+Assert ($runtimeText -notmatch '\[System\.Diagnostics\.Eventing\.Reader\.') 'no unconditional event reader type literal in error handling or offline XML'
+Assert ((Get-LabEventReaderStatus) -ceq 'Ready') 'installed reader reaches the native missing-file check without opening a log'
+$bindingFailure = & (Get-Module LabIntegrity) {
+    function New-EvidenceReader($Path) { throw (New-Object MissingMethodException 'No matching reader constructor') }
+    Get-LabEventReaderStatus
+}
+Assert ($bindingFailure -ceq 'RuntimeUnavailable') 'constructor failure cannot pass the reader check'
+$accessFailure = & (Get-Module LabIntegrity) {
+    function New-EvidenceReader($Path) { throw (New-Object UnauthorizedAccessException 'Access denied') }
+    Get-LabEventReaderStatus
+}
+Assert ($accessFailure -ceq 'RuntimeUnavailable') 'access denied cannot masquerade as a successful probe'
+Assert (!$runtimeText.Contains('EventLogQuery')) 'full-file reading avoids the query constructor that failed in revision 5'
+$missingLog = & (Get-Module LabIntegrity) {
+    $api = Get-LabEventApi
+    $type = $api.EventLogReader.Assembly.GetType('System.Diagnostics.Eventing.Reader.EventLogNotFoundException',$true)
+    [Activator]::CreateInstance($type)
+}
+try { throw (New-Object System.Exception('wrapped',$missingLog)) } catch { $missingStatus = Get-FailureStatus $_ }
+Assert ($missingStatus -ceq 'Unavailable') 'wrapped event log not found is still a missing source'
 function Event($Provider,$Id,$Version,$Payload) {
     '<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><System><Provider Name="'+$Provider+'"/><EventID>'+$Id+'</EventID><Version>'+$Version+'</Version><TimeCreated SystemTime="2025-01-01T00:00:00Z"/><EventRecordID>7</EventRecordID><Channel>Security</Channel><Computer>LAB-SYNTHETIC</Computer></System>'+$Payload+'</Event>'
 }
@@ -41,6 +74,9 @@ $clearSubject = '<SubjectUserSid>S-1-5-19</SubjectUserSid><SubjectUserName>LAB</
 $cleared = Event 'Microsoft-Windows-Eventlog' 1102 0 ('<UserData><LogFileCleared xmlns="http://manifests.microsoft.com/win/2004/08/windows/eventlog">' + $clearSubject + '</LogFileCleared></UserData>')
 $parsed = Convert-EventXml $cleared
 Assert ($parsed.Category -eq 'LogIntegrity' -and $parsed.SubjectUserName -eq 'LAB' -and $parsed.Schema -eq 'DocumentedFields' -and !$parsed.PayloadIssue) '1102 Eventlog provider and complete namespaced UserData'
+Assert ($parsed.Computer -ceq 'LAB-SYNTHETIC') '1102 reads exactly one scalar Computer from the XML node list'
+$nestedComputer = $cleared.Replace('<Computer>LAB-SYNTHETIC</Computer>','<Computer><Alias>LAB-SYNTHETIC</Alias></Computer>')
+Assert ((Convert-EventXml $nestedComputer).Computer -ceq '') 'nested Computer cannot supply the desktop identity'
 
 $incompleteClock = $clock.Replace($oldTime,'<Data Name="PreviousTime"/>').Replace($newTime,'<Data Name="NewTime">   </Data>')
 $incompleteClear = $cleared.Replace($clearSubject,'')
@@ -90,6 +126,8 @@ Assert (@($coverage | Where-Object { $_.Source -eq $unrelatedPath -and $_.Status
 Assert (@($coverage | Where-Object { $_.Status -eq 'Unavailable' }).Count -eq 2) 'missing file and discovery directory are unavailable'
 Assert (@($coverage | Where-Object { $_.Source -eq $unknownPath -and $_.Status -eq 'UnsupportedSchema' }).Count -eq 1) 'unvalidated candidate is not no matches'
 Assert (@($coverage | Where-Object { $_.Source -eq $invalidPath -and $_.Status -eq 'Partial' }).Count -eq 1) 'malformed XML is partial'
+$parseError = @($coverage | Where-Object { $_.Source -eq $invalidPath })[0].Error
+Assert ($parseError -match 'LabIntegrity\.psm1 line [1-9][0-9]*' -and $parseError -notmatch 'broken' -and !$parseError.Contains($root)) 'XML failure identifies the script line without disclosing XML or paths'
 Assert (@($coverage | Where-Object { $_.Source -eq $badEvtx -and $_.Status -eq 'ReadFailure' -and $_.EvidenceSHA256 }).Count -eq 1) 'corrupt EVTX retained and hashed before native reader failure'
 Assert ((Get-Sha256 $clockPath) -eq $before) 'source unchanged'
 $events = @(Import-Csv (Join-Path $out 'events.csv'))
@@ -121,6 +159,20 @@ Assert ((Get-FailureStatus $err) -eq 'AccessFailure') 'typed access failure inde
 $html = [IO.File]::ReadAllText((Join-Path $out 'report.html'))
 Assert ($html -match 'UnsupportedSchema' -and $html -match 'No matches does not prove') 'HTML exposes limitations and coverage'
 Assert ($html.Contains($clockRow.PayloadIssue) -and $html.Contains($clearRow.PayloadIssue)) 'HTML report includes both field-level diagnostics'
+# Simulate an unavailable assembly. Only the previously generated invalid file
+# and synthetic XML are supplied. No channel or account is queried.
+& (Get-Module LabIntegrity) {
+    function script:Get-LabEventApi { throw (New-Object System.TypeLoadException 'synthetic missing reader') }
+}
+Assert ((Get-LabEventReaderStatus) -ceq 'RuntimeUnavailable') 'missing reader detected without masking the error'
+$noApiPreview = Invoke-LabCollection -OutputDirectory (Join-Path $testRoot 'preview-missing') -Channels @('System') -SkipAutomaticArchives -PreviewOnly
+Assert ($noApiPreview.Sources[0].Status -ceq 'RuntimeUnavailable') 'missing reader during simulated channel preview stays distinct from missing history'
+$noApi = Invoke-LabCollection -OutputDirectory (Join-Path $testRoot 'no-reader') -OfflineOnly -ArchiveFile $badEvtx -XmlFixture $clearPath
+$notRead = @($noApi.Coverage | Where-Object { $_.Source -eq $badEvtx })[0]
+Assert ($notRead.Status -ceq 'RuntimeUnavailable' -and !$notRead.Records -and $notRead.IntegrityStatus -eq 'Verified' -and
+    $notRead.EvidenceSHA256 -eq (Get-Sha256 $badEvtx) -and $notRead.EvidenceHashAfterRead -eq $notRead.EvidenceSHA256) 'unavailable reader preserves an acquired EVTX with verified hashes and separate coverage'
+Assert (@($noApi.Coverage | Where-Object { $_.Source -eq $clearPath -and $_.Status -eq 'Matches' }).Count -eq 1) '1102 XML remains readable without the native reader'
+Import-Module (Join-Path $root 'src\LabIntegrity.psm1') -Force
 # Fault injection exercises a read failure after one record without host log access.
 $module = Get-Module LabIntegrity
 & $module {
@@ -157,7 +209,7 @@ $relativeOut = Join-Path $testRoot 'relative[case]'
 Assert ([IO.File]::Exists((Join-Path $relativeOut 'manifest-sha256.csv'))) 'relative output follows PowerShell location and brackets remain literal'
 foreach ($checkpointFile in @('run-start.clixml','run.clixml')) {
     $checkpointPath = [Management.Automation.WildcardPattern]::Escape((Join-Path $relativeOut $checkpointFile))
-    Assert ((Import-Clixml -Path $checkpointPath).Version -eq '0.6.1-dev') ("Version 0.6.1-dev in " + $checkpointFile + ' at literal bracket path')
+    Assert ((Import-Clixml -Path $checkpointPath).Version -eq '0.6.5-dev') ("Version 0.6.5-dev in " + $checkpointFile + ' at literal bracket path')
 }
 $matchDoc = New-Object Xml.XmlDocument
 $matchDoc.Load((Join-Path $relativeOut 'evidence\00001-matches.xml'))
@@ -253,7 +305,13 @@ $module=Get-Module LabIntegrity
 $disabledOut=Join-Path $testRoot 'disabled'
 $null=Invoke-LabCollection -OutputDirectory $disabledOut -Channels 'Synthetic-Disabled'
 $disabledRow=@(Import-Csv (Join-Path $disabledOut 'coverage.csv') | Where-Object { $_.Kind -eq 'Channel' })[0]
-Assert ($disabledRow.Status -eq 'NoMatches' -and $disabledRow.AcquisitionStatus -eq 'Acquired' -and (& $module { $script:ExportCalled })) 'disabled channel still reaches export and reader (mocked)'
+Assert ($disabledRow.Status -eq 'Empty' -and $disabledRow.AcquisitionStatus -eq 'Acquired' -and $disabledRow.IntegrityStatus -eq 'Verified' -and
+    $disabledRow.Records -eq '0' -and (& $module { $script:ExportCalled })) 'disabled channel still reaches export and reader, successful empty source is distinct from a nonempty no-match source'
+$emptyReview = @(Import-Csv (Join-Path $disabledOut 'review.csv') | Where-Object { $_.SourceStatus -eq 'Empty' })
+Assert ($emptyReview.Count -eq 1 -and $emptyReview[0].ItemType -eq 'Coverage' -and $emptyReview[0].EvidenceSHA256 -eq $disabledRow.EvidenceSHA256) 'empty warning references verified evidence'
+foreach ($report in 'report.html','management-summary.html') {
+    Assert ([IO.File]::ReadAllText((Join-Path $disabledOut $report)).Contains('No readable records')) ('empty source warning in ' + $report)
+}
 & $module { $script:ExportFail=$true }
 $failedExportOut=Join-Path $testRoot 'failed-export'
 $null=Invoke-LabCollection -OutputDirectory $failedExportOut -Channels 'Synthetic-Disabled'

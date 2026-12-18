@@ -1,29 +1,31 @@
 # Lab Desktop Integrity Checker · Remote workstation handoff
 
-**18 December 2026 · Collector V0.6.1-dev · USB pilot revision 3 · Windows 7 retest pending**
+**18 December 2026 · Collector V0.6.5-dev · USB pilot revisions 6 and 7 · Windows 7 SP1 zh-CN pilot passed**
 
-The Windows 7 sample stopped during collection with a missing PSObject property. The next check is a fictional sample on that spare using revision 3. Leave the failed attempt untouched. The revision 3 sample passed locally on Windows 11. No native Windows 7 fix has been confirmed. The checker reviews Windows records offline for human assessment.
+Revision 5 failed while constructing EventLogQuery after the Security export. Revisions 6 and 7 use the direct file reader. Both passed their samples on the Windows 7 SP1 zh-CN spare and each read 380 Security records using installed PowerShell 2.0. The earlier R6-Offline-Review folder contains the separate Windows 11 replay of the revision 5 export.
+
+**Independent review.** The [Windows 7 comparison](docs/VALIDATION.md) confirmed identical ordered event XML, all 304 shared review candidates and the one extra 1101 notice in revision 7. Its warning means Windows reported lost audit events. Collection and verification succeeded. Prefer revision 7 for future pilots. It also distinguishes empty sources and separates actor, target and group-member comparisons.
 
 ## Resume in a new session
 
-> Continue Lab Desktop Integrity Checker from the 18 December 2026 update. Read AGENTS.md, SESSION_HANDOFF.md, PROJECT_HANDOFF.md, README.md, docs/QUICK_PILOT.md and docs/VALIDATION.md. Check for V0.6.1-dev and the revision 3 package. Help me retest TEST-ONLY.cmd on the Windows 7 spare before live collection. Preserve incomplete attempts. Use synthetic data during development, never employee records. Do not change system settings. Keep per-desktop IT SID matching and track native results separately.
+> Continue Lab Desktop Integrity Checker with V0.6.5-dev, USB pilot revision 7. Read AGENTS.md, SESSION_HANDOFF.md, PROJECT_HANDOFF.md, docs/QUICK_PILOT.md and docs/VALIDATION.md. The Chinese Windows 7 spare passed the Security-only comparison. Review remaining validation gates before widening scope. Keep evidence and account maps off synced storage and outside Git. Preserve every case unchanged.
 
 ## 1. Continue from GitHub
 
-Clone or update `main` from the [private repository](https://github.com/NicColen/lab-desktop-integrity-checker). Confirm the checkout contains the revision 3 ZIP and checksum linked below. Skip the offline patch and transfer-manifest steps for a current Git checkout. Commit `4ef89cf` and the December 17 snapshot contain the earlier revision 2.
+The [private repository](https://github.com/NicColen/lab-desktop-integrity-checker) has a separate review branch for revisions 6 and 7. While the pull request is open, use `codex/usb-pilot-r6-r7` for the tested kits and updated host verifier. After merge, use `main` instead. Preserve any uncommitted work.
 
 ~~~powershell
 $work = Join-Path $env:LOCALAPPDATA 'LDIC-Dev-1218'
 if (Test-Path -LiteralPath $work) { throw 'Choose a new clone location.' }
-git clone --branch main https://github.com/NicColen/lab-desktop-integrity-checker.git $work
+git clone --branch codex/usb-pilot-r6-r7 https://github.com/NicColen/lab-desktop-integrity-checker.git $work
 if ($LASTEXITCODE) { throw 'Clone failed.' }
 Set-Location -LiteralPath $work
 git status --short --branch
 ~~~
 
-For an existing clean checkout on `main`, run `git pull --ff-only origin main`. Preserve any local changes before updating. Continue with section 3 from the project root.
+For an existing clean checkout, fetch the desired branch and switch to it before updating with `git pull --ff-only`. Preserve any local changes before switching. Continue with section 3 from the project root.
 
-Use the [revision 3 pilot ZIP](dist/LDIC-USB-Pilot-0.6.1-dev-r3.zip) and [digest](dist/LDIC-USB-Pilot-0.6.1-dev-r3.zip.sha256) for the spare desktop. The [pilot builder](tools/New-QuickPilot.ps1) checks 15 files against `3e77dac` and three against pinned V0.6.1-dev blob IDs. The December 17 handoff ZIP and its patch retain revision 2.
+The [revision 7 ZIP](dist/LDIC-USB-Pilot-0.6.5-dev-r7.zip) and [digest](dist/LDIC-USB-Pilot-0.6.5-dev-r7.zip.sha256) are separate from the [revision 6 ZIP](dist/LDIC-USB-Pilot-0.6.4-dev-r6.zip) and [digest](dist/LDIC-USB-Pilot-0.6.4-dev-r6.zip.sha256). The [pilot builder](tools/New-QuickPilot.ps1) checks 10 files against `3e77dac` and eight against pinned blob IDs. The December 17 handoff ZIP and its patch retain revision 2.
 
 ## 2. Offline transfer option
 
@@ -69,20 +71,20 @@ foreach ($suite in 'Run-Tests','CaseVerification.Tests','Matrix.Tests','QuickPil
 
 | Suite | Source workstation result | What it checks |
 |---|---:|---|
-| Core | 690 | Parsing, acquisition failures, attribution and review |
-| Case verification | 18 | Saved inventory, hashes and report consistency |
+| Core | 736 | Parsing, acquisition failures, attribution and review |
+| Case verification | 29 | Saved inventory, hashes, source warnings and report consistency |
 | Matrix | 31 | Guest ledger completeness and validation rules |
-| Quick pilot | 43 | Local account mocks, consent, temporary launcher settings and reports |
+| Quick pilot | 63 | Reader availability, sample failures, local account mocks, consent and reports |
 
-These counts apply to the revision 3 checkout. The [validation record](docs/VALIDATION.md) includes separate revision 2 and revision 3 runs. The revision 3 sample passed both from a local folder and directly from the prepared USB on Windows 11. The independent verifier checked 22 files in each fictional case. Native Windows 7, live collection and the separate physical acceptance worksheet remain open.
+These counts apply to revision 7. The [validation record](docs/VALIDATION.md) distinguishes the native Windows 7 pilot from the Windows 11 replay and samples. Use the OS and PowerShell fields in each report to identify the run.
 
 ## 4. Next operator decision and open gates
 
-1. **Retest on the Windows 7 spare.** Use the prepared **USB-Pilot-R3** folder. For a fresh installation, verify the revision 3 ZIP against `3F0923035DD27B000C261E891E134D08F1A499D633D69514DD9B6B8E147E39AB` and extract to an unused location on approved, protected media. Preserve any previous results. Follow [the short pilot guide](docs/QUICK_PILOT.md).
+1. **Use revision 7 for further approved pilots.** Keep revision 6 available for comparison. The [short pilot guide](docs/QUICK_PILOT.md) explains how to review coverage before interpreting the results.
 2. **Run TEST-ONLY.cmd first.** Both launchers have approval for a temporary PowerShell process policy and use a local module path for compatibility. They leave saved policies alone. Company controls may block launch. This approval is limited to the pilot workflow. The manual collector and VM runbook retain their own instructions.
 3. **Run START-PILOT.cmd only with authorization for the entire selected logs.** Enter a bare local IT name, never a password. For the smallest test press Enter for Security only. Independently confirm the designated account, full SID, computer, log scope and destination. Type COLLECT after approval. The helper rechecks the account and writes a per-run map. Review PILOT-RESULT.html and the Case folder. Save the manifest digest separately, eject safely, verify with [Test-LabCase](tools/Test-LabCase.ps1) on a trusted host and compare a known candidate against its XML. Record missing sources or attribution as gaps.
-4. **Complete the independent offline and media checks.** The manual [Start-Integrity-Check.cmd](Start-Integrity-Check.cmd) uses an approved map for historical evidence. Obtain a known populated lab-only saved EVTX and matching computer assignment. Follow the [offline procedure](docs/DISPOSABLE_VM_VALIDATION.md#start-with-a-known-saved-file). All eight [physical USB acceptance rows](docs/USB_RESULTS_TEMPLATE.csv) still need their own recorded outcomes. Keep filled worksheets and any case data outside this project.
-5. **Finish V1.0 validation.** Use the [six-guest runbook](docs/DISPOSABLE_VM_VALIDATION.md) and a protected working copy of the [VM worksheet](docs/VM_RESULTS_TEMPLATE.csv). All 45 scenarios per guest are pending across Windows 7 SP1, 10 and 11 in English and Chinese. Record both the Windows observation and collector verdict for each of the 270 rows. The ledger checker checks claims only. Native account lookup, real export and parsing, locale and build-specific schemas, policy, interruptions, volume and transfer remain open.
+4. **Complete the independent offline and media checks.** The saved Windows 7 Security export passed the [offline replay](docs/VALIDATION.md) on Windows 11. The [offline procedure](docs/DISPOSABLE_VM_VALIDATION.md#start-with-a-known-saved-file) and [physical USB acceptance rows](docs/USB_RESULTS_TEMPLATE.csv) still require their own recorded outcomes. Keep filled worksheets and all case data outside this project.
+5. **Finish V1.0 validation.** Use the [six-guest runbook](docs/DISPOSABLE_VM_VALIDATION.md) and a protected working copy of the [VM worksheet](docs/VM_RESULTS_TEMPLATE.csv). Record each OS, language and scenario separately. A successful replay on the development host does not validate every native runtime.
 
 ## Decisions to preserve
 

@@ -26,7 +26,7 @@ function Test-ReviewRecord($State,$EventRow,$CoverageRow,$Scope) {
     if ($null -ne $State.Pending) {
         # Break the chain on handle close/reuse, log disruption, restart,
         # clock changes, other object activity or a missing record.
-        if (@('4658','4690','4608','4609','4616','1100','1102','1108','4689','4634') -contains $EventRow.EventId -or
+        if (@('4658','4690','4608','4609','4616','1100','1101','1102','1108','4689','4634') -contains $EventRow.EventId -or
             !(Test-DeletionContext $State $EventRow)) { $State.Pending = $null }
     }
     if ($EventRow.Category -ne 'FileAudit') { return ($EventRow.Category -ne 'Unrelated') }
@@ -108,7 +108,7 @@ function Complete-FileReview($Row,$Scope) {
         if ($Row.UnlinkedDeletes) { $issues += ('Unnamed object deletions without a reliable path link: ' + $Row.UnlinkedDeletes) }
         if ($Row.IntegrityStatus -ne 'Verified' -or $Row.AcquisitionStatus -ne 'Acquired') { $Row.FileReviewStatus = 'Unverified' }
         elseif ($issues.Count -or $Row.Status -eq 'Partial') { $Row.FileReviewStatus = 'Partial' }
-        elseif (!$Row.Records -and $Row.Status -ne 'NoMatches') { $Row.FileReviewStatus = 'Unreadable' }
+        elseif (!$Row.Records -and $Row.Status -ne 'Empty') { $Row.FileReviewStatus = 'Unreadable' }
         elseif (!$Row.SecurityRecords) { $Row.FileReviewStatus = 'NoSecurityRecords' }
         elseif ($Row.FileMatches) { $Row.FileReviewStatus = 'Candidates' }
         else { $Row.FileReviewStatus = 'NoScopedMatches' }

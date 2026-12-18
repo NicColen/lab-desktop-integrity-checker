@@ -1,13 +1,15 @@
 # Security event version 0. Eventlog payloads report log health without an actor.
 function Get-AuditIntegrityEvent($Provider, $Id, $Version, $Doc, $Ns) {
     $policy = $Provider -eq 'Microsoft-Windows-Security-Auditing' -and $Id -eq '4719'
-    if (-not $policy -and ($Provider -ne 'Microsoft-Windows-Eventlog' -or @('1100','1104','1105','1108') -notcontains $Id)) {
+    if (-not $policy -and ($Provider -ne 'Microsoft-Windows-Eventlog' -or @('1100','1101','1104','1105','1108') -notcontains $Id)) {
         return $null
     }
+    if ($Id -eq '1101' -and $Provider -cne 'Microsoft-Windows-Eventlog') { return $null }
 
     $channels = $Doc.SelectNodes('/e:Event/e:System/e:Channel', $Ns)
-    if ($channels.Count -eq 1 -and $channels[0].InnerText -and $channels[0].InnerText -ne 'Security') {
-        return $null
+    if ($channels.Count -eq 1) {
+        $channel = $channels.Item(0).get_InnerText()
+        if ($channel -and ($channel -ne 'Security' -or ($Id -eq '1101' -and $channel -cne 'Security'))) { return $null }
     }
 
     $category = 'LogIntegrity'
@@ -23,6 +25,11 @@ function Get-AuditIntegrityEvent($Provider, $Id, $Version, $Doc, $Ns) {
         '1100' {
             $summary = 'Windows Event Log service shutdown'
             $container = 'e:UserData/c:ServiceShutdown'
+        }
+        '1101' {
+            $summary = 'Audit-loss notice'
+            $container = 'e:UserData/c:AuditEventsDropped'
+            $required = @('Reason')
         }
         '1104' {
             $summary = 'Security log full'
@@ -53,7 +60,7 @@ function Get-AuditIntegrityEvent($Provider, $Id, $Version, $Doc, $Ns) {
         $result.PayloadIssue = 'Missing or unsupported event version'
         return $result
     }
-    if ($channels.Count -ne 1 -or $channels[0].InnerText -ne 'Security') {
+    if ($channels.Count -ne 1 -or $channels.Item(0).get_InnerText() -ne 'Security') {
         $result.PayloadIssue = 'Missing or ambiguous Security channel'
         return $result
     }
@@ -63,6 +70,24 @@ function Get-AuditIntegrityEvent($Provider, $Id, $Version, $Doc, $Ns) {
         $result.PayloadIssue = 'Expected one ' + $container + ' element'
         return $result
     }
+    if ($Id -eq '1101') {
+        # Do not promote a first matching node from an ambiguous envelope to
+        # a confirmed loss warning. The caller dispatches on the first System.
+        $system = $Doc.SelectSingleNode('/e:Event/e:System', $Ns)
+        if ($Doc.SelectNodes('/e:Event/e:System', $Ns).Count -ne 1 -or
+            $system.SelectNodes('e:Provider', $Ns).Count -ne 1 -or
+            $system.SelectNodes('e:EventID', $Ns).Count -ne 1 -or
+            $system.SelectNodes('e:Version', $Ns).Count -ne 1 -or
+            $system.SelectSingleNode('e:Provider/* | e:EventID/* | e:Version/* | e:Channel/*', $Ns)) {
+            $result.PayloadIssue = 'Ambiguous Security 1101 envelope'
+            return $result
+        }
+        if ($Doc.SelectNodes('/e:Event/e:UserData/*', $Ns).Count -ne 1 -or
+            $payload.Item(0).SelectNodes('*').Count -ne 1) {
+            $result.PayloadIssue = 'Expected only AuditEventsDropped and one Reason field'
+            return $result
+        }
+    }
 
     $fields = @{}
     $issues = @()
@@ -70,11 +95,11 @@ function Get-AuditIntegrityEvent($Provider, $Id, $Version, $Doc, $Ns) {
         $path = 'c:' + $name
         if ($policy) { $path = "e:Data[@Name='$name']" }
         if ($name -eq 'ErrorCode') { $path = 'c:Error' }
-        $nodes = $payload[0].SelectNodes($path, $Ns)
+        $nodes = $payload.Item(0).SelectNodes($path, $Ns)
         $value = ''
-        if ($nodes.Count -eq 1 -and -not $nodes[0].SelectSingleNode('*')) {
-            $value = [string]$nodes[0].InnerText
-            if ($name -eq 'ErrorCode') { $value = $nodes[0].GetAttribute('Code') }
+        if ($nodes.Count -eq 1 -and -not $nodes.Item(0).SelectSingleNode('*')) {
+            $value = [string]$nodes.Item(0).get_InnerText()
+            if ($name -eq 'ErrorCode') { $value = $nodes.Item(0).GetAttribute('Code') }
         }
         if (-not $value.Trim()) {
             $issues += 'Missing, duplicate or unusable ' + $name
@@ -102,6 +127,13 @@ function Get-AuditIntegrityEvent($Provider, $Id, $Version, $Doc, $Ns) {
         $result.SubjectUserName = $fields.SubjectUserName
         $result.SubjectDomainName = $fields.SubjectDomainName
         $result.SubjectLogonId = $fields.SubjectLogonId
+    } elseif ($Id -eq '1101') {
+        if ($fields.Reason -cnotmatch '\A[0-9]+\z') {
+            $result.PayloadIssue = 'Invalid AuditEventsDropped Reason code'
+            return $result
+        }
+        # Reason is a code. It gives neither a count of missing events nor an actor.
+        $summary = 'Windows reported dropped audit events (reason code ' + $fields.Reason + '). Audit history may be incomplete.'
     } elseif ($Id -eq '1105' -and $fields.Channel -ne 'Security') {
         $result.PayloadIssue = 'Unexpected AutoBackup channel'
         return $result

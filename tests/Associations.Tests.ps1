@@ -81,6 +81,7 @@
         @('shutdown',(Event $fileAuditProvider 4609 0 '<EventData/>')),
         @('clock',$clock),
         @('clear',$cleared),
+        @('audit-loss',(Event 'Microsoft-Windows-Eventlog' 1101 0 '<UserData><AuditEventsDropped xmlns="http://manifests.microsoft.com/win/2004/08/windows/eventlog"><Reason>0</Reason></AuditEventsDropped></UserData>')),
         @('rollback',$unrelated.Replace('2025-01-01','2024-12-31')),
         @('channel',$unrelated.Replace('>Security<','>System<')),
         @('host',$unrelated.Replace('LAB-SYNTHETIC','LAB-B')),
@@ -108,8 +109,10 @@
     foreach ($row in $files) {
         Assert (!$row.LogonReviewId -and !$row.PriorPathReviewId -and $row.CorrelationStatus) ('no inferred link in ' + [IO.Path]::GetFileName($row.Source))
     }
-    Assert ($files[4].SequenceReason -eq 'Recorded time moved backwards' -and
-        $files[15].SourceStatus -eq 'Partial' -and $files[15].GroupingStatus -eq 'Not eligible') 'rollback survives filtering and a late reader failure cancels already observed links and grouping'
+    $rollback = @($files | Where-Object { [IO.Path]::GetFileName($_.Source) -eq 'rollback.evtx' })
+    $lateFailure = @($files | Where-Object { [IO.Path]::GetFileName($_.Source) -eq 'unverified-read.evtx' })
+    Assert ($rollback.Count -eq 1 -and $rollback[0].SequenceReason -eq 'Recorded time moved backwards' -and
+        $lateFailure.Count -eq 1 -and $lateFailure[0].SourceStatus -eq 'Partial' -and $lateFailure[0].GroupingStatus -eq 'Not eligible') 'rollback survives filtering and a late reader failure cancels already observed links and grouping'
     $filtered = New-SequenceArchive 'filtered' @($start,$use.Replace($sid,$other).Replace('D:\Lab\', 'D:\FilteredPrivate\'),$rights)
     $filteredCase = Join-Path $testRoot 'association-exclusions'
     $result = Invoke-LabCollection @options -ArchiveFile $filtered -OutputDirectory $filteredCase

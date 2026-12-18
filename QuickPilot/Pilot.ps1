@@ -38,7 +38,12 @@ function Invoke-QuickPilot {
     $parent = Join-Path $Kit 'Results'
     $kind = 'LIVE'
     if ($TestOnly) { $kind = 'TEST' }
-    Write-Host ('USB pilot revision 3 / V0.6.1-dev / Windows PowerShell ' + $PSVersionTable.PSVersion + ' / ' + ([IntPtr]::Size * 8) + '-bit')
+    Write-Host ('USB pilot revision 7 / V0.6.5-dev / Windows PowerShell ' + $PSVersionTable.PSVersion + ' / ' + ([IntPtr]::Size * 8) + '-bit')
+    $readerStatus = Get-LabEventReaderStatus
+    Write-Host ('EVTX reader check: ' + $readerStatus + ' / CLR ' + [Environment]::Version)
+    if (!$TestOnly -and $readerStatus -cne 'Ready') {
+        throw 'Windows event reader unavailable. No account or log was opened. Run TEST-ONLY.cmd and keep its report for review.'
+    }
     $run = Join-Path $parent ($kind + '-' + [guid]::NewGuid().ToString('N'))
     $casePath = Join-Path $run 'Case'
     $map = Join-Path $run 'CompanyITAdmins.csv'
@@ -112,7 +117,7 @@ function Invoke-QuickPilot {
         $stage = 'checking the saved files and writing the report'
         $details = @{
             Run=$run; Computer=$computer; Account=$user; Preview=$preview; Result=$result
-            MapHash=$mapHash; KitHash=$KitHash; TestOnly=$TestOnly
+            MapHash=$mapHash; KitHash=$KitHash; TestOnly=$TestOnly; ReaderStatus=$readerStatus
         }
         Write-PilotReport @details
     } catch {
@@ -126,7 +131,7 @@ function Invoke-QuickPilot {
                 $location = $leaf + ' line ' + $failure.InvocationInfo.ScriptLineNumber
             }
         }
-        $details = @($message, ('USB pilot revision 3 / V0.6.1-dev / ' + $kind),
+        $details = @($message, ('USB pilot revision 7 / V0.6.5-dev / ' + $kind),
             ('Windows ' + [Environment]::OSVersion.Version + ' / PowerShell ' + $PSVersionTable.PSVersion +
                 ' / CLR ' + [Environment]::Version + ' / ' + ([IntPtr]::Size * 8) + '-bit'),
             ($location + ' / ' + $failure.Exception.GetType().Name)) -join [Environment]::NewLine
