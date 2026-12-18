@@ -33,6 +33,7 @@ foreach ($scenario in $invalidPolicies.Keys) {
 $logNamespace = 'http://manifests.microsoft.com/win/2004/08/windows/eventlog'
 $healthPayloads = @{
     '1100' = '<ServiceShutdown/>'
+    '1101' = '<AuditEventsDropped><Reason>0</Reason></AuditEventsDropped>'
     '1104' = '<FileIsFull/>'
     '1105' = '<AutoBackup><Channel>Security</Channel><BackupPath>C:\Lab\Archive.evtx</BackupPath></AutoBackup>'
     '1108' = '<EventProcessingFailure><Error Code="15005"/><EventID>0</EventID><PublisherID>Example</PublisherID></EventProcessingFailure>'
@@ -45,6 +46,45 @@ foreach ($healthId in $healthPayloads.Keys) {
         $healthRecord.Summary -and !$healthRecord.SubjectUserSid -and !$healthRecord.SubjectUserName) ($healthId + ' log health event ignores System security context')
     $foreignRecord = Convert-EventXml ($healthEvent.Replace($logNamespace,'urn:other'))
     Assert ($foreignRecord.Schema -eq 'UnsupportedSchema' -and $foreignRecord.PayloadIssue) ($healthId + ' requires the Eventlog UserData namespace')
+}
+
+$lossData = '<UserData><AuditEventsDropped xmlns="' + $logNamespace + '"><Reason>0</Reason></AuditEventsDropped></UserData>'
+$lossEvent = Event 'Microsoft-Windows-Eventlog' 1101 0 $lossData
+$lossRecord = Convert-EventXml $lossEvent
+Assert ($lossRecord.Summary -match 'dropped audit events' -and $lossRecord.Summary -match 'reason code 0' -and
+    $lossRecord.Summary -match 'may be incomplete' -and !$lossRecord.SubjectPath -and !$lossRecord.PayloadIssue) '1101 treats zero as a reason code and warns about incomplete audit history'
+$prefixedLoss = '<UserData><x:AuditEventsDropped xmlns:x="' + $logNamespace + '"><x:Reason>12</x:Reason></x:AuditEventsDropped></UserData>'
+$lossRecord = Convert-EventXml ($lossEvent.Replace($lossData,$prefixedLoss))
+Assert ($lossRecord.Schema -eq 'DocumentedFields' -and $lossRecord.Summary -match 'reason code 12') '1101 matches the XML namespace regardless of prefix and preserves the reason code'
+Assert ((Convert-EventXml ($lossEvent.Replace('Microsoft-Windows-Eventlog','Microsoft-Windows-Security-Auditing'))).Category -eq 'Unrelated') '1101 requires the Eventlog provider'
+Assert ((Convert-EventXml ($lossEvent.Replace('<Channel>Security','<Channel>System'))).Category -eq 'Unrelated') '1101 in another channel is unrelated'
+
+$invalidLoss = @{
+    'missing version' = $lossEvent.Replace('<Version>0</Version>','')
+    'unknown version' = $lossEvent.Replace('<Version>0','<Version>1')
+    'missing channel' = $lossEvent.Replace('<Channel>Security</Channel>','')
+    'duplicate system' = $lossEvent.Replace('</System>','</System><System/>')
+    'duplicate provider' = $lossEvent.Replace('<EventID>','<Provider Name="Other"/><EventID>')
+    'duplicate event ID' = $lossEvent.Replace('</EventID>','</EventID><EventID>1102</EventID>')
+    'duplicate version' = $lossEvent.Replace('</Version>','</Version><Version>1</Version>')
+    'duplicate channel' = $lossEvent.Replace('</Channel>','</Channel><Channel>System</Channel>')
+    'nested channel' = $lossEvent.Replace('>Security<','><name>Security</name><')
+    'conflicting payload' = $lossEvent.Replace('</UserData>',('</UserData><EventData>' + $policySid + '</EventData>'))
+    'duplicate payload' = $lossEvent.Replace($lossData,($lossData + $lossData))
+    'extra marker' = $lossEvent.Replace('</UserData>','<Other/></UserData>')
+    'missing Reason' = $lossEvent.Replace('<Reason>0</Reason>','')
+    'wrong Reason namespace' = $lossEvent.Replace('<Reason>','<Reason xmlns="urn:other">')
+    'empty Reason' = $lossEvent.Replace('<Reason>0</Reason>','<Reason/>')
+    'duplicate Reason' = $lossEvent.Replace('</Reason>','</Reason><Reason>1</Reason>')
+    'nested Reason' = $lossEvent.Replace('<Reason>0','<Reason><value>0</value>')
+    'nonnumeric Reason' = $lossEvent.Replace('<Reason>0','<Reason>abc')
+    'negative Reason' = $lossEvent.Replace('<Reason>0','<Reason>-1')
+}
+foreach ($scenario in $invalidLoss.Keys) {
+    $lossRecord = Convert-EventXml $invalidLoss[$scenario]
+    Assert ($lossRecord.Category -eq 'LogIntegrity' -and $lossRecord.Schema -eq 'UnsupportedSchema' -and
+        $lossRecord.PayloadIssue -and !$lossRecord.SubjectUserSid -and !$lossRecord.SubjectPath -and
+        $lossRecord.Summary -notmatch 'Windows reported') ('1101 retains an unverified candidate for ' + $scenario)
 }
 
 $invalidBackup = '<UserData><AutoBackup xmlns="' + $logNamespace + '"><Channel>Security</Channel></AutoBackup></UserData>'

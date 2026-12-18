@@ -83,6 +83,8 @@
         !$items[9].TargetLogonId) 'failed IT logon never becomes a successful sign-in or a subject match'
     Assert ($items[10].ITMappingStatus -eq 'Unmapped' -and $items[10].SubjectRole -eq 'Privilege recipient') 'unlisted desktop is surfaced even for Windows services'
     Assert ($items[11].TargetSidComparison -eq 'Matches IT SID' -and $items[11].ActorClass -eq 'OtherAccount') 'affected account remains separate from person making the change'
+    Assert ($result.Review.RelatedCounts.MemberIT -eq 1 -and $result.Review.RelatedCounts.TargetIT -eq 3 -and
+        $result.Review.ActorCounts.CompanyIT -eq 2) 'target and group member comparisons never inflate subject counts'
     $html = [IO.File]::ReadAllText((Join-Path $output 'report.html'))
     Assert ($html.Contains($mapHash) -and $html.Contains('Events without a usable desktop mapping: 6') -and
         $html.Contains('Matches IT SID') -and $html.Contains('New session account')) 'review report includes policy digest, unresolved counts and related accounts'

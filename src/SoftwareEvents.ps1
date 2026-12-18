@@ -99,20 +99,20 @@ function Get-SoftwareEvent($Id,$Version,$Fields,$System,$Ns,$Provider,$Channel,$
                 $result.ActivityOutcome = 'Check Security 4697 for the installer account'
             }
             'Installer' {
-                $items = $System.OwnerDocument.SelectNodes('/e:Event/e:EventData/e:Data',$Ns)
-                if (!$items.Count -or $items[0].SelectSingleNode('*') -or !$items[0].InnerText.Trim()) {
+                $items = $System.get_OwnerDocument().SelectNodes('/e:Event/e:EventData/e:Data',$Ns)
+                if (!$items.Count -or $items.Item(0).SelectSingleNode('*') -or !$items.Item(0).get_InnerText().Trim()) {
                     $issues += 'Missing Installer insertion data'
                 } elseif ($Id -like '103?') {
                     # These are documented insertion positions. Other MSI
                     # messages are localized and can contain private arguments.
                     if ($items.Count -lt 4 -or $items.Count -gt 5 -or
-                        $System.OwnerDocument.SelectSingleNode('/e:Event/e:EventData/e:Data[@Name or *]',$Ns) -or
-                        !$items[1].InnerText.Trim() -or $items[2].InnerText -notmatch '\A[0-9]{1,5}\z' -or
-                        $items[3].InnerText -notmatch '\A[0-9]{1,10}\z') { $issues += 'Unexpected Installer insertion data' }
+                        $System.get_OwnerDocument().SelectSingleNode('/e:Event/e:EventData/e:Data[@Name or *]',$Ns) -or
+                        !$items.Item(1).get_InnerText().Trim() -or $items.Item(2).get_InnerText() -notmatch '\A[0-9]{1,5}\z' -or
+                        $items.Item(3).get_InnerText() -notmatch '\A[0-9]{1,10}\z') { $issues += 'Unexpected Installer insertion data' }
                     else {
-                        $result.ActivityObject = $items[0].InnerText
-                        $result.ActivityDetail = 'Product version ' + $items[1].InnerText
-                        $result.ActivityOutcome = 'Recorded status ' + $items[3].InnerText
+                        $result.ActivityObject = $items.Item(0).get_InnerText()
+                        $result.ActivityDetail = 'Product version ' + $items.Item(1).get_InnerText()
+                        $result.ActivityOutcome = 'Recorded status ' + $items.Item(3).get_InnerText()
                     }
                 } else { $result.ActivityDetail = 'Check product details in the preserved record' }
             }

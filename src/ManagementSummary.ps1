@@ -24,7 +24,10 @@ function Write-ManagementSummary($Groups,$Review,$Coverage,$OutputDirectory,$Sco
     $gaps = @{
         AccessFailure='Access denied. Identify which retained history could not be checked.'
         Unavailable='Source unavailable. Check whether another approved copy exists.'
+        RuntimeUnavailable='The Windows event reader could not load. Review a preserved copy on a compatible system.'
         ReadFailure='Read failed. Check readability before relying on the selection.'
+        Empty='No readable records. A verified source opened successfully but was empty. Check retained history elsewhere.'
+        AuditLoss='Audit loss. Windows reported dropped audit events. Check independent records for the period.'
         Partial='Partial review. Determine how much of the relevant period can be assessed.'
         IntegrityFailure='Evidence integrity failed. Withhold attribution and verify the source independently.'
         UnsupportedSchema='Unsupported or build-dependent records. Confirm their meaning on the original Windows build.'
@@ -47,6 +50,7 @@ function Write-ManagementSummary($Groups,$Review,$Coverage,$OutputDirectory,$Sco
         TimeZoneContext=@('Time-zone context','Can an independent timestamp confirm how the desktop displayed test times?')
         AuditPolicy=@('Audit policy change','Did an approved policy update reduce the history available for the test?')
         LogIntegrity=@('Logging interruption or backup','Did a restart, capacity limit or scheduled backup leave a gap?')
+        'LogIntegrity/1101'=@('Possible audit history gap','Could missing records affect this review? Check other approved sources before drawing conclusions.')
         'LogIntegrity/1102'=@('Security log clear','Was this approved maintenance? Can a retained copy cover the test interval?')
         'LogIntegrity/104'=@('Possible log clear','Can routine maintenance and a retained copy account for the missing history?')
         'LogIntegrity/1104'=@('Security log full','Did a capacity limit interrupt recording? Check coverage for the test period.')
@@ -203,7 +207,7 @@ th{background:#163345;color:white}tr:nth-child(even){background:#f2f7f7}.ids{wid
         }
         $writer.WriteLine('<h2>Observations for human review</h2>')
         if ($groupCount) {
-            $writer.WriteLine('<p>IT match compares the recorded subject with the designated account. Confirm approval even for IT matches. Check authorization for other accounts and resolve unknowns. A target, member or session account is separate from the initiating subject.</p>')
+            $writer.WriteLine('<p>Each IT match applies only to the role shown. A subject may be a requester or a privilege recipient. Target and member comparisons concern the account affected by the event. They do not establish who initiated the action. Confirm approval even for IT matches. Check authorization for other accounts and resolve unknowns.</p>')
             $writer.WriteLine('<table><thead><tr><th>Candidate</th><th>Recorded subject</th><th>Question for quality review</th><th>Group and original references</th></tr></thead><tbody>')
             # Keep a high-volume rule from burying the other questions. Place
             # longer reference lists after the decision table, still in full.

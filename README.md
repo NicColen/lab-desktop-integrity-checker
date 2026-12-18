@@ -1,12 +1,12 @@
 # Lab Desktop Integrity Checker
 
-**Windows 7 retest** · Run the [revision 3 sample](docs/QUICK_PILOT.md) before live collection. The [remote handoff](SESSION_HANDOFF.md) tracks the reported failure and local tests. The earlier offline snapshot contains revision 2.
+**Windows 7 pilot** · Both revisions passed the sample and the Security-only live check on one Windows 7 SP1 zh-CN spare running Windows PowerShell 2.0. Use **USB-Pilot-R7** for the [next approved pilot](docs/QUICK_PILOT.md). It flagged an audit-loss notice that revision 6 omitted, distinguishes empty sources from nonempty logs without matches and displays subject, target and group-member comparisons separately.
 
-**First USB pilot** · [Short walkthrough](docs/QUICK_PILOT.md). Extract the [revision 3 ZIP](dist/LDIC-USB-Pilot-0.6.1-dev-r3.zip) and use **USB-Pilot-R3**. The older USB-Pilot folder contains revision 2. Revision 3 includes a fictional sample and a guided spare-desktop check with local SID lookup, confirmed EVTX export and an automatic report. The manual map steps below remain available for saved and historical evidence.
+**USB pilot** · [Revision 7 ZIP](dist/LDIC-USB-Pilot-0.6.5-dev-r7.zip) · [SHA-256](dist/LDIC-USB-Pilot-0.6.5-dev-r7.zip.sha256) · [Revision 6 ZIP](dist/LDIC-USB-Pilot-0.6.4-dev-r6.zip) · [SHA-256](dist/LDIC-USB-Pilot-0.6.4-dev-r6.zip.sha256) · [Session handoff](SESSION_HANDOFF.md).
 
-**V0.6.1-dev is the Windows 7 retest candidate. V1.0 validation remains open.** [Start with the validation kit](START-HERE-LAB.md) · [Six-guest runbook](docs/DISPOSABLE_VM_VALIDATION.md) · [Local results and open gates](docs/VALIDATION.md)
+**V0.6.5-dev is the preferred pilot build. V1.0 validation remains open.** [Start with the validation kit](START-HERE-LAB.md) · [Six-guest runbook](docs/DISPOSABLE_VM_VALIDATION.md) · [Local results and open gates](docs/VALIDATION.md)
 
-**V0.6.1-dev** compares Windows records with each desktop's designated local IT account. It reviews software, services, scheduled tasks, security controls, system failures, scoped file audits, devices, accounts, sessions, log integrity, clock and time-zone evidence. Use synthetic or authorized lab-only evidence. Earlier transfer ZIPs do not include V0.6. [Milestones](docs/INTEGRITY_CHECK_PLAN.md) · [Validation](docs/VALIDATION.md)
+**V0.6.5-dev** compares Windows records with each desktop's designated local IT account. It reviews software, services, scheduled tasks, security controls, system failures, scoped file audits, devices, accounts, sessions, log integrity, clock and time-zone evidence. Use synthetic or authorized lab-only evidence. Earlier transfer ZIPs do not include V0.6. [Milestones](docs/INTEGRITY_CHECK_PLAN.md) · [Validation](docs/VALIDATION.md)
 
 **New in V0.6** · Review possible session links, see which exports overlap, consult a reduced management summary and add separate notes to verified cases. [Reviewer guide and example](docs/REVIEW_WORKFLOW.md)
 

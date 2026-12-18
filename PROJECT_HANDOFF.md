@@ -1,10 +1,10 @@
 # Updated project handoff — 2026-12-18
 
-The [quick USB pilot](docs/QUICK_PILOT.md) adds a sample and a guided, confirmed live export using one operator-designated local IT account. [Validation results](docs/VALIDATION.md) cover synthetic testing and USB read-back. Native SID lookup and real EVTX export remain open.
+The [quick USB pilot](docs/QUICK_PILOT.md) uses a sample check before a confirmed live export. Revision 5 exported Security but could not construct its reader. Revisions 6 and 7 passed both steps on the Windows 7 SP1 zh-CN spare with installed PowerShell 2.0. Both read the same 380 Security records. Revision 7 correctly flagged the single 1101 notice about dropped audit events. See the [validation results](docs/VALIDATION.md).
 
 Project: **Lab Desktop Integrity Checker**. The current user request supersedes the provisional mobile-chat name Windows Time Auditor.
 
-For another mobile or desktop session, start with the [remote workstation handoff](SESSION_HANDOFF.md). The Windows 7 sample failed during collection. Use the V0.6.1-dev revision 3 sample to retest before any live work. The December 17 transfer is a historical revision 2 snapshot.
+For another session, start with the [workstation handoff](SESSION_HANDOFF.md). Prefer USB-Pilot-R7 for further approved tests. Preserve earlier cases and keep the full OS and language matrix open. The December 17 transfer is a historical revision 2 snapshot.
 
 V1.0 validation has begun with the published V0.6.0-dev collector at `3e77dac`. Use the [validation kit guide](START-HERE-LAB.md) and [new host checks](docs/VALIDATION.md). Guest and physical-media results remain open.
 

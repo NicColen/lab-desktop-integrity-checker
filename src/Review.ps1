@@ -183,7 +183,11 @@ function Set-EventReview($EventRow, $SourceRow, [string]$CompanyITAdminSid, $Des
         $flag = 'Check desktop mapping'
         $reason += ' Check the recorded computer against the verified local IT map.'
     }
-    if ($EventRow.Category -eq 'AuditPolicy' -or ($EventRow.Category -eq 'LogIntegrity' -and @('1102','104','1104','1108') -contains $EventRow.EventId) -or
+    if ($EventRow.Category -eq 'LogIntegrity' -and $EventRow.EventId -ceq '1101' -and
+        $EventRow.Schema -eq 'DocumentedFields' -and $SourceRow.IntegrityStatus -eq 'Verified') {
+        $reason = 'Audit history may be incomplete. Check other retained sources for this period. This notice identifies neither a person nor the number of events lost.'
+    }
+    if ($EventRow.Category -eq 'AuditPolicy' -or ($EventRow.Category -eq 'LogIntegrity' -and @('1101','1102','104','1104','1108') -contains $EventRow.EventId) -or
         ($EventRow.Category -eq 'LocalGroup' -and $EventRow.TargetSid -eq 'S-1-5-32-544')) {
         $flag = 'Priority review'
     }
@@ -209,6 +213,9 @@ function Set-EventReview($EventRow, $SourceRow, [string]$CompanyITAdminSid, $Des
 
 function Write-ReviewReport($Events, $Coverage, $OutputDirectory, [string]$CompanyITAdminSid, $DesktopPolicy, $Scope, $ReviewOptions, $Presentation) {
     $counts = @{CompanyIT=0; OtherAccount=0; SystemOrService=0; Unknown=0; NotConfigured=0}
+    $related = @{TargetIT=0; TargetOther=0; TargetUnresolved=0; MemberIT=0; MemberOther=0; MemberUnresolved=0}
+    $lossNotices = 0
+    $emptySources = 0
     $mappingGaps = 0
     $review = New-Object Collections.ArrayList
     $fileDevice = New-Object Collections.ArrayList
@@ -228,6 +235,17 @@ function Write-ReviewReport($Events, $Coverage, $OutputDirectory, [string]$Compa
             $activityCounts[$entry.Category]++
         }
         $counts[$entry.ActorClass]++
+        # One record can describe a subject, an affected account and a member.
+        # Keep these roles independent of the subject-based actor totals.
+        foreach ($role in @('Target','Member')) {
+            $field = $role + 'SidComparison'
+            $comparison = $entry.$field
+            if (!$comparison) { continue }
+            $bucket = 'Unresolved'
+            if ($comparison -ceq 'Matches IT SID') { $bucket = 'IT' }
+            elseif ($comparison -ceq 'Different SID') { $bucket = 'Other' }
+            $related[$role + $bucket]++
+        }
         if (@('Unmapped','InvalidComputer') -contains $entry.ITMappingStatus) { $mappingGaps++ }
         $entry | Add-Member NoteProperty ItemType 'Event'
         $entry | Add-Member NoteProperty CaseReference $ReviewOptions.CaseReference
@@ -238,6 +256,15 @@ function Write-ReviewReport($Events, $Coverage, $OutputDirectory, [string]$Compa
     $hasSecurity = $false
     foreach ($source in $Coverage) {
         if (!(Get-Member -InputObject $source -MemberType NoteProperty -Name FileReviewStatus)) { continue }
+        if ($source.Status -ceq 'Empty') { $emptySources++ }
+        if ($source.AuditLossEvents -gt 0 -and $source.IntegrityStatus -ceq 'Verified') {
+            $lossNotices += $source.AuditLossEvents
+            $gaps += New-Row @{
+                Kind='Security audit history'; Source=$source.Source; Status='AuditLoss'
+                Error=('Windows reported dropped audit events. Verified event 1101 notices in this copy: ' + $source.AuditLossEvents + '. The amount of missing history is unknown.')
+                Evidence=$source.Evidence; EvidenceSHA256=$source.EvidenceSHA256; IntegrityStatus=$source.IntegrityStatus
+            }
+        }
         if ($source.SecurityRecords) { $hasSecurity = $true }
         foreach ($field in @('SecurityRecords') + $script:ActivityChannelColumns) { $channelCounts[$field] += $source.$field }
         $processSkipped += $source.ProcessCreationSkipped
@@ -263,6 +290,9 @@ function Write-ReviewReport($Events, $Coverage, $OutputDirectory, [string]$Compa
     }
     foreach ($gap in $gaps) {
         $explanation = $gap.Error
+        if ($gap.Status -eq 'Empty') {
+            $explanation = 'No readable records. The verified export or saved file opened successfully but contained no records. Check retained history and other approved copies.'
+        }
         if (!$explanation -and $gap.Status -eq 'UnsupportedSchema') {
             $explanation = 'Check the event diagnostics and validate the schema on this Windows build.'
         }
@@ -333,7 +363,13 @@ a{color:#135476}tr:target{outline:3px solid #b76400}code{overflow-wrap:anywhere}
     } else {
         [void]$html.AppendLine('<p class="attention">Company IT SID not configured. No account has been matched to IT.</p>')
     }
-    [void]$html.AppendLine('<p>Counts refer to the recorded subject. Affected accounts, group members and session accounts are shown separately. Verify authorization and identity for every item. No matches does not prove no changes. Timestamps are untrusted. Time-zone candidates require build validation. SyntheticXml is test data.</p>')
+    if ($lossNotices) {
+        [void]$html.AppendLine('<p class="attention"><strong>Audit loss &middot; Security 1101</strong> &middot; ' + $lossNotices + ' notices in verified copies. Windows reported dropped audit events. The number lost and cause are unknown. Check independent history for the period.</p>')
+    }
+    if ($emptySources) {
+        [void]$html.AppendLine('<p class="attention"><strong>No readable records</strong> &middot; ' + $emptySources + ' sources opened successfully but were empty. See coverage for the affected sources.</p>')
+    }
+    [void]$html.AppendLine('<h2>Recorded subjects</h2><p>Counts refer to the recorded subject. A subject can be a logon requester or privilege recipient. Affected accounts, group members and session accounts are shown separately. Verify authorization and identity for every item. No matches does not prove no changes. Timestamps are untrusted. Time-zone candidates require build validation. SyntheticXml is test data.</p>')
     $labels = @{
         CompanyIT='Company IT'; OtherAccount='Other account'; SystemOrService='System or service'
         Unknown='Unresolved actor'; NotConfigured='IT SID missing'
@@ -342,6 +378,10 @@ a{color:#135476}tr:target{outline:3px solid #b76400}code{overflow-wrap:anywhere}
         [void]$html.AppendLine('<div class="count">' + $labels[$class] + '<strong>' + $counts[$class] + '</strong></div>')
     }
     [void]$html.AppendLine('<div class="count">Coverage flags<strong>' + $gaps.Count + '</strong></div>')
+    [void]$html.AppendLine('<h2>Related accounts</h2><p>Targets are session or affected accounts. Group members are the accounts added or removed. A record may appear in more than one role. These comparisons do not identify who initiated an action.</p>')
+    [void]$html.AppendLine('<table><thead><tr><th>Role</th><th>Company IT</th><th>Other account</th><th>Unresolved or no comparator</th></tr></thead><tbody>')
+    [void]$html.AppendLine('<tr><td>Targets</td><td>' + $related.TargetIT + '</td><td>' + $related.TargetOther + '</td><td>' + $related.TargetUnresolved + '</td></tr>')
+    [void]$html.AppendLine('<tr><td>Group members</td><td>' + $related.MemberIT + '</td><td>' + $related.MemberOther + '</td><td>' + $related.MemberUnresolved + '</td></tr></tbody></table>')
     [void]$html.AppendLine('<h2>Software, controls and reliability</h2>')
     [void]$html.AppendLine('<p>Records read by channel &middot; Security ' + $channelCounts.SecurityRecords + ' &middot; System ' + $channelCounts.SystemRecords + ' &middot; Application ' + $channelCounts.ApplicationRecords + ' &middot; Defender ' + $channelCounts.DefenderRecords + ' &middot; PowerShell ' + $channelCounts.PowerShellRecords + '. Zero records means no usable history was read for that channel.</p>')
     [void]$html.AppendLine('<p><strong>' + $activities.Count + ' candidates</strong> in activity.csv. Process creation enabled &middot; ' + $ReviewOptions.IncludeProcessCreation + ' (' + $processSkipped + ' skipped). Script metadata enabled &middot; ' + $ReviewOptions.IncludeScriptMetadata + ' (' + $scriptSkipped + ' skipped).</p>')
@@ -449,14 +489,14 @@ a{color:#135476}tr:target{outline:3px solid #b76400}code{overflow-wrap:anywhere}
         }
         [void]$html.AppendLine('<h2 id="coverage">Coverage</h2>')
         if ($gaps.Count) {
-            [void]$html.AppendLine('<p class="attention">Review source failures or schema limitations listed below and in review.csv.</p>')
+            [void]$html.AppendLine('<p class="attention">Review gaps in retained history, collection failures and other limitations below and in review.csv.</p>')
             for ($i=$Events.Count; $i -lt $review.Count; $i++) {
                 $gap = $review[$i]
                 [void]$html.AppendLine('<p id="' + $gap.ReviewId + '"><strong>' + $gap.ReviewId + '</strong> &middot; ' + [Security.SecurityElement]::Escape($gap.Summary + ' / ' + $gap.Source + ' / ' + $gap.ReviewReason) + '</p>')
             }
         }
         if ($Coverage.Count) {
-            $table = $Coverage | Select-Object Source,Kind,Status,AcquisitionStatus,IntegrityStatus,Records,Matches,Unsupported,FileReviewStatus,FileReviewIssue,Error | ConvertTo-Html -Fragment
+            $table = $Coverage | Select-Object Source,Kind,Status,AcquisitionStatus,IntegrityStatus,Records,Matches,AuditLossEvents,Unsupported,FileReviewStatus,FileReviewIssue,Error | ConvertTo-Html -Fragment
             [void]$html.AppendLine(($table -join [Environment]::NewLine))
         } else {
             [void]$html.AppendLine('<p class="attention">No sources selected.</p>')
@@ -464,7 +504,7 @@ a{color:#135476}tr:target{outline:3px solid #b76400}code{overflow-wrap:anywhere}
         [void]$html.AppendLine('</body></html>')
         $writer.WriteLine($html.ToString())
     } finally { if ($writer) { $writer.Close() } else { $stream.Close() } }
-    New-Row @{ActorCounts=$counts; CoverageFlags=$gaps.Count; MappingGaps=$mappingGaps; ReviewItems=$review.Count; FileCandidates=$files; DeviceCandidates=$devices;
+    New-Row @{ActorCounts=$counts; RelatedCounts=$related; AuditLossEvents=$lossNotices; EmptySources=$emptySources; CoverageFlags=$gaps.Count; MappingGaps=$mappingGaps; ReviewItems=$review.Count; FileCandidates=$files; DeviceCandidates=$devices;
         ObservationGroups=$Presentation.Groups.Count; DuplicateCopies=($Events.Count-$Presentation.Groups.Count); SessionLinks=$Presentation.Links.Count
         ActivityCandidates=$activities.Count; ActivityCounts=$activityCounts; ChannelRecordCounts=$channelCounts; ProcessCreationSkipped=$processSkipped; ScriptMetadataSkipped=$scriptSkipped}
 }

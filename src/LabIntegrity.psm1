@@ -2,7 +2,7 @@
 # Runtime deliberately avoids PowerShell 3+ syntax and external modules.
 Set-StrictMode -Version 2
 $ErrorActionPreference = 'Stop'
-$script:CollectorVersion = '0.6.1-dev'
+$script:CollectorVersion = '0.6.5-dev'
 $script:ActorPolicy = 'Compare supported subject SIDs. Keep session and affected accounts separate. Human review required.'
 
 $script:ModuleDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -110,24 +110,71 @@ function Write-Provenance($Value,$Path) {
     $reservation.Close()
     $Value | Export-Clixml -Path ([Management.Automation.WildcardPattern]::Escape($Path)) -Depth 8 -ErrorAction Stop
 }
-function Get-ChannelConfiguration($Channel) { New-Object System.Diagnostics.Eventing.Reader.EventLogConfiguration($Channel) }
+# Windows PowerShell 2 can start with System.Core absent from the loaded
+# assemblies. Resolve the installed framework by identity, never a USB DLL.
+# Resolving types alone does not create a session or access any logs.
+function Get-LabEventApi {
+    $version = '4.0.0.0'
+    if ([Environment]::Version.Major -eq 2) { $version = '3.5.0.0' }
+    try {
+        $core = [Reflection.Assembly]::Load("System.Core, Version=$version, Culture=neutral, PublicKeyToken=b77a5c561934e089")
+        $api = @{}
+        foreach ($name in @('EventLogConfiguration','EventLogSession','EventLogReader','PathType')) {
+            $api[$name] = $core.GetType(('System.Diagnostics.Eventing.Reader.' + $name),$true)
+        }
+        return $api
+    } catch {
+        throw (New-Object System.TypeLoadException 'Windows event reader unavailable in the installed .NET Framework.')
+    }
+}
+function Get-LabEventReaderStatus {
+    # Type resolution alone missed the PS2 constructor failure. Exercise the
+    # actual file reader without opening a channel or creating a probe file.
+    $probe = [IO.Path]::Combine([Environment]::SystemDirectory,('LDIC-' + [Guid]::NewGuid().ToString('N') + '.evtx'))
+    try {
+        $reader = New-EvidenceReader $probe
+    } catch {
+        $ex = $_.Exception
+        while ($ex) {
+            if ($ex.GetType().FullName -ceq 'System.Diagnostics.Eventing.Reader.EventLogNotFoundException') {
+                return 'Ready'
+            }
+            $ex = $ex.InnerException
+        }
+        return 'RuntimeUnavailable'
+    }
+    if ($reader) { $reader.Dispose() }
+    return 'RuntimeUnavailable'
+}
+function Get-ChannelConfiguration($Channel) {
+    $api = Get-LabEventApi
+    [Activator]::CreateInstance($api.EventLogConfiguration, [object[]]@($Channel))
+}
 function Get-DefaultArchiveRoot { Join-Path $env:SystemRoot 'System32\winevt\Logs' }
 function Export-ChannelEvidence($Channel,$Destination) {
-    $session = New-Object System.Diagnostics.Eventing.Reader.EventLogSession
-    try { $session.ExportLog($Channel,[System.Diagnostics.Eventing.Reader.PathType]::LogName,'*',$Destination) } finally { $session.Dispose() }
+    $api = Get-LabEventApi
+    $session = [Activator]::CreateInstance($api.EventLogSession)
+    try { $session.ExportLog($Channel,[Enum]::Parse($api.PathType,'LogName'),'*',$Destination) } finally { $session.Dispose() }
 }
-function New-EvidenceReader($Path) {
-    $query = New-Object System.Diagnostics.Eventing.Reader.EventLogQuery($Path,[System.Diagnostics.Eventing.Reader.PathType]::FilePath,'*')
-    New-Object System.Diagnostics.Eventing.Reader.EventLogReader($query)
+function New-EvidenceReader([string]$Path) {
+    $api = Get-LabEventApi
+    # A full export needs no query filter. Use PowerShell's constructor binder
+    # and the installed framework's exact type, including on CLR 2 / System.Core 3.5.
+    $fileMode = [Enum]::Parse($api.PathType,'FilePath')
+    New-Object -TypeName $api.EventLogReader.AssemblyQualifiedName -ArgumentList $Path,$fileMode -ErrorAction Stop
 }
-function Read-SafeXml($Text) {
-    $settings = New-Object Xml.XmlReaderSettings
+function Read-SafeXml($Text,[xml]$Document) {
+    # Fill the caller's document directly. Avoid returning XML through the
+    # legacy pipeline or depending on the XML adapter for write-only setters.
+    $settings = New-Object System.Xml.XmlReaderSettings
     $settings.ProhibitDtd = $true
-    $settings.XmlResolver = $null
+    $settings.set_XmlResolver($null)
+    $Document.set_XmlResolver($null)
     $sr = New-Object IO.StringReader($Text)
-    $reader = [Xml.XmlReader]::Create($sr,$settings)
-    try { $doc = New-Object Xml.XmlDocument; $doc.XmlResolver = $null; $doc.Load($reader); return ,$doc }
-    finally { $reader.Close(); $sr.Dispose() }
+    try {
+        $reader = [System.Xml.XmlReader]::Create($sr,$settings)
+        try { $Document.Load($reader) } finally { $reader.Close() }
+    } finally { $sr.Close() }
 }
 function Test-AuditTime([string]$Value) {
     # XmlConvert also accepts bare dates and times. Require a timestamp with a zone.
@@ -142,14 +189,17 @@ function Test-AuditTime([string]$Value) {
         return $false
     }
 }
+# Windows PowerShell 2 cannot reliably index XmlNodeList with brackets.
+# Use its Item method after checking the count throughout the parsers.
 function Get-AuditKeywordOutcome($System,$Ns) {
     $keywords = $System.SelectNodes('e:Keywords',$Ns)
     if (!$keywords.Count) { return 'Missing' }
-    if ($keywords.Count -ne 1 -or $keywords[0].SelectSingleNode('*') -or
-        $keywords[0].InnerText -notmatch '\A0x[0-9a-f]{1,16}\z') { return 'Invalid' }
-    $bits = [Convert]::ToInt64($keywords[0].InnerText.Substring(2),16)
-    $success = $bits -band [long][System.Diagnostics.Eventing.Reader.StandardEventKeywords]::AuditSuccess
-    $failure = $bits -band [long][System.Diagnostics.Eventing.Reader.StandardEventKeywords]::AuditFailure
+    if ($keywords.Count -ne 1 -or $keywords.Item(0).SelectSingleNode('*') -or
+        $keywords.Item(0).get_InnerText() -notmatch '\A0x[0-9a-f]{1,16}\z') { return 'Invalid' }
+    $bits = [Convert]::ToInt64($keywords.Item(0).get_InnerText().Substring(2),16)
+    # StandardEventKeywords masks. Offline XML needs no event reader assembly.
+    $success = $bits -band [long]9007199254740992
+    $failure = $bits -band [long]4503599627370496
     if ($success -and $failure) { return 'Invalid' }
     if ($success) { return 'Success' }
     if ($failure) { return 'Failure' }
@@ -157,28 +207,29 @@ function Get-AuditKeywordOutcome($System,$Ns) {
 }
 
 function Convert-EventXml($Text,[bool]$CheckOrder=$true,$ReviewOptions=$null) {
-    $doc = Read-SafeXml $Text
-    $ns = New-Object Xml.XmlNamespaceManager($doc.NameTable)
+    $doc = New-Object System.Xml.XmlDocument
+    Read-SafeXml $Text $doc
+    $ns = New-Object System.Xml.XmlNamespaceManager($doc.get_NameTable())
     $ns.AddNamespace('e','http://schemas.microsoft.com/win/2004/08/events/event')
     $s = $doc.SelectSingleNode('/e:Event/e:System',$ns)
     if ($null -eq $s) { throw 'Unsupported event envelope' }
     $providerNode = $s.SelectSingleNode('e:Provider',$ns)
     $idNode = $s.SelectSingleNode('e:EventID',$ns)
     if ($null -eq $providerNode -or $null -eq $idNode) { throw 'Missing provider or EventID' }
-    $provider = $providerNode.GetAttribute('Name'); $id = $idNode.InnerText
+    $provider = $providerNode.GetAttribute('Name'); $id = $idNode.get_InnerText()
     $channelName = ''
     $channelNode = $s.SelectSingleNode('e:Channel',$ns)
-    if ($channelNode) { $channelName = $channelNode.InnerText }
+    if ($channelNode) { $channelName = $channelNode.get_InnerText() }
     $recordComputer = ''
     $computerNodes = $doc.SelectNodes('/e:Event/e:System/e:Computer',$ns)
-    if ($computerNodes.Count -eq 1 -and !$computerNodes[0].SelectSingleNode('*')) {
-        $recordComputer = $computerNodes[0].InnerText
+    if ($computerNodes.Count -eq 1 -and !$computerNodes.Item(0).SelectSingleNode('*')) {
+        $recordComputer = $computerNodes.Item(0).get_InnerText()
     }
     $activity = $null
     $recordId = ''
     $recordTime = ''
     $idValue = $s.SelectSingleNode('e:EventRecordID',$ns)
-    if ($idValue) { $recordId = $idValue.InnerText }
+    if ($idValue) { $recordId = $idValue.get_InnerText() }
     $timeValue = $s.SelectSingleNode('e:TimeCreated',$ns)
     if ($timeValue) { $recordTime = $timeValue.GetAttribute('SystemTime') }
     $skipped = ''
@@ -204,19 +255,19 @@ function Convert-EventXml($Text,[bool]$CheckOrder=$true,$ReviewOptions=$null) {
     $fieldPath = "$eventDataPath/e:Data | $clearancePath/c:*"
     if ($isSecurityAudit) { $payloadPath = $eventDataPath; $fieldPath = "$payloadPath/e:Data" }
     if ($isClearAudit) { $payloadPath = $clearancePath; $fieldPath = "$payloadPath/c:*" }
-    $fields = New-Object Collections.Hashtable ([StringComparer]::Ordinal)
+    $fields = New-Object System.Collections.Hashtable ([System.StringComparer]::Ordinal)
     $ambiguousFields = $false
     $timeZonePathSeen = $false
     $startupSeen = $false
     $dataNodes = @()
     if (!$skipped) { $dataNodes = $doc.SelectNodes($fieldPath,$ns) }
     foreach ($n in $dataNodes) {
-        $name = $n.LocalName
-        if ($n.NamespaceURI -ceq $s.NamespaceURI) { $name = $n.GetAttribute('Name') }
+        $name = $n.get_LocalName()
+        if ($n.get_NamespaceURI() -ceq $s.get_NamespaceURI()) { $name = $n.GetAttribute('Name') }
         if (-not $name) { continue }
         if ($isRegistryAudit -and $name -ceq 'ObjectName') {
-            if ($n.InnerText -match '\\Control\\TimeZoneInformation(?:\\|$)') { $timeZonePathSeen = $true }
-            if ($n.InnerText -match $script:StartupKeyPattern) { $startupSeen = $true }
+            if ($n.get_InnerText() -match '\\Control\\TimeZoneInformation(?:\\|$)') { $timeZonePathSeen = $true }
+            if ($n.get_InnerText() -match $script:StartupKeyPattern) { $startupSeen = $true }
         }
         if ($fields.ContainsKey($name)) {
             $ambiguousFields = $true
@@ -225,10 +276,10 @@ function Convert-EventXml($Text,[bool]$CheckOrder=$true,$ReviewOptions=$null) {
             # Nested markup cannot supply a scalar field by concatenating its descendants.
             $fields[$name] = $null
         } else {
-            $fields[$name] = $n.InnerText
+            $fields[$name] = $n.get_InnerText()
         }
     }
-    $version = ''; $v = $s.SelectSingleNode('e:Version',$ns); if ($v) { $version = $v.InnerText }
+    $version = ''; $v = $s.SelectSingleNode('e:Version',$ns); if ($v) { $version = $v.get_InnerText() }
     $category = 'Unrelated'; $schema = 'NotApplicable'; $old = ''; $new = ''
     $requiredFields = @()
     $summary = ''
@@ -238,7 +289,7 @@ function Convert-EventXml($Text,[bool]$CheckOrder=$true,$ReviewOptions=$null) {
     $securityRule = $accountEvent -or $sessionEvent -or $fileEvent -or $deviceEvent
     if ($securityRule) {
         $eventChannel = $s.SelectSingleNode('e:Channel',$ns)
-        if ($null -eq $eventChannel -or $eventChannel.InnerText -ceq 'Security') {
+        if ($null -eq $eventChannel -or $eventChannel.get_InnerText() -ceq 'Security') {
             if ($accountEvent) {
                 $identityEvent = Get-AccountEvent $id $version $fields $s $ns
             } elseif ($fileEvent) {
@@ -296,7 +347,7 @@ function Convert-EventXml($Text,[bool]$CheckOrder=$true,$ReviewOptions=$null) {
             $subjectPath = 'EventData'
             $requiredFields = @('ObjectName','SubjectUserSid','SubjectUserName','SubjectDomainName','SubjectLogonId')
         }
-    } elseif (@('4719','1100','1104','1105','1108') -contains $id) {
+    } elseif (@('4719','1100','1101','1104','1105','1108') -contains $id) {
         $auditEvent = Get-AuditIntegrityEvent $provider $id $version $doc $ns
         if ($null -ne $auditEvent) {
             $category = $auditEvent.Category
@@ -371,7 +422,7 @@ function Convert-EventXml($Text,[bool]$CheckOrder=$true,$ReviewOptions=$null) {
     if ($null -ne $activity -or $isRegistryAudit) {
         $values.PayloadHandling = 'PreservedSourceOnly'
     } elseif ($category -ne 'Unrelated') {
-        $values.PayloadXml = $doc.DocumentElement.OuterXml
+        $values.PayloadXml = $doc.get_DocumentElement().get_OuterXml()
         $values.PayloadHandling = 'MatchedXml'
     }
     if ($null -ne $activity) {
@@ -432,13 +483,34 @@ function Convert-EventXml($Text,[bool]$CheckOrder=$true,$ReviewOptions=$null) {
     }
     New-Row $values
 }
+function Get-XmlFailureLocation($Failure) {
+    # Include only known diagnostic codes and this project's script names.
+    # Messages, source lines and arbitrary error IDs can contain event data.
+    $detail = $Failure.Exception.GetType().Name
+    $id = ([string]$Failure.FullyQualifiedErrorId).Split(',')[0]
+    if (@('TypeNotFound','MethodNotFound','PropertyNotFoundStrict','PropertyAssignmentException',
+        'MethodCountCouldNotFindBest','CannotFindAppropriateCtor','InvokeMethodOnNull',
+        'CannotIndex','VariableIsUndefined','CannotConvertArgument','ParameterBindingFailed') -ccontains $id) {
+        $detail += ' / ' + $id
+    }
+    $info = $Failure.InvocationInfo
+    if ($info -and $info.ScriptName -and $info.ScriptLineNumber -gt 0) {
+        $leaf = [IO.Path]::GetFileName($info.ScriptName)
+        if ($leaf -cmatch '\A(?:LabIntegrity\.psm1|[A-Za-z]+\.ps1)\z') {
+            $detail += ' / ' + $leaf + ' line ' + $info.ScriptLineNumber
+        }
+    }
+    return $detail
+}
 function Get-FailureStatus($ErrorRecord) {
     $ex = $ErrorRecord.Exception
     while ($ex) {
         if ($ex -is [UnauthorizedAccessException] -or $ex -is [Security.SecurityException]) { return 'AccessFailure' }
         if ($ex -is [IO.FileNotFoundException] -or $ex -is [IO.DirectoryNotFoundException]) { return 'Unavailable' }
         if ($ex -is [System.Management.Automation.ItemNotFoundException] -or $ex -is [System.Management.Automation.DriveNotFoundException]) { return 'Unavailable' }
-        if ($ex -is [System.Diagnostics.Eventing.Reader.EventLogNotFoundException]) { return 'Unavailable' }
+        # The diagnostic path must work even when System.Core could not load.
+        if ($ex.GetType().FullName -ceq 'System.Diagnostics.Eventing.Reader.EventLogNotFoundException') { return 'Unavailable' }
+        if ($ex -is [System.TypeLoadException]) { return 'RuntimeUnavailable' }
         if ($ex -is [ComponentModel.Win32Exception] -and $ex.NativeErrorCode -eq 5) { return 'AccessFailure' }
         # Exception.HResult is not a public getter on .NET 3.5.
         $code = [Runtime.InteropServices.Marshal]::GetHRForException($ex) -band 65535
@@ -679,7 +751,7 @@ function Invoke-LabCollection {
         $row = New-Row @{Kind=$source.Kind;Source=$source.Source;AcquisitionMethod=$method;AcquisitionStatus='NotAcquired';IntegrityStatus='NotVerified';SourceBytes='';SourceLastWriteTimeUtc='';Status='Pending';Evidence=$dest;SourceHashBefore='';SourceHashAfter='';EvidenceSHA256='';EvidenceHashAfterRead='';Records=0;Matches=0;Unsupported=0;ParseFailures=0;FirstRecordId='';FirstRecordedTime='';LastRecordId='';LastRecordedTime='';StartedUtc=[DateTime]::UtcNow.ToString('o');FinishedUtc='';Error=''}
         $fileState = @{Pending=$null}
         $sequence = @{Start=0;Reason='Start of source'}
-        foreach ($key in $script:ActivityChannelColumns + @('SecurityRecords','FileMatches','DeviceMatches','FileReviewSkipped','FileComputerUnmapped',
+        foreach ($key in $script:ActivityChannelColumns + @('SecurityRecords','AuditLossEvents','FileMatches','DeviceMatches','FileReviewSkipped','FileComputerUnmapped',
                 'FileOutsideScope','FilePathUnusable','UnlinkedDeletes','ActivityMatches','ProcessCreationSkipped','ScriptMetadataSkipped','SourceOnlyPayloads')) {
             $row | Add-Member NoteProperty $key 0
         }
@@ -724,7 +796,7 @@ function Invoke-LabCollection {
                     $sequence.Reason = 'Parse failure'
                     $row.ParseFailures++
                     # XML error messages can echo parts of restricted text.
-                    if ($row.ParseFailures -le 5) { $row.Error += ' XML parse error at source position ' + $row.Records + ' (' + $_.Exception.GetType().Name + ').' }
+                    if ($row.ParseFailures -le 5) { $row.Error += ' XML parse error at source position ' + $row.Records + ' (' + (Get-XmlFailureLocation $_) + ').' }
                     continue
                 }
                 if ($parsed.SkippedRule -eq 'ProcessCreation') { $row.ProcessCreationSkipped++ }
@@ -741,6 +813,11 @@ function Invoke-LabCollection {
                 if (Test-ReviewRecord $fileState $parsed $row $scope) {
                     Set-RecordTrace $parsed $xml $sequence $row.Records ($events.Count+1)
                     $row.Matches++
+                    # Count validated notices in this copy. Windows does not
+                    # say how many records were lost in each notice.
+                    if ($parsed.Category -eq 'LogIntegrity' -and $parsed.EventId -ceq '1101' -and $parsed.Schema -eq 'DocumentedFields') {
+                        $row.AuditLossEvents++
+                    }
                     if (@('UnsupportedSchema','BuildValidationRequired') -contains $parsed.Schema) { $row.Unsupported++ }
                     if ($parsed.PayloadHandling -eq 'PreservedSourceOnly') { $row.SourceOnlyPayloads++ }
                     else { $writer.WriteLine($parsed.PayloadXml) }
@@ -757,7 +834,8 @@ function Invoke-LabCollection {
                     $sequence.Reason = 'Activity excluded from review'
                 }
             }
-            if ($row.ParseFailures) { $row.Status='Partial' }
+            if (!$row.Records) { $row.Status='Empty' }
+            elseif ($row.ParseFailures) { $row.Status='Partial' }
             elseif ($row.Unsupported) { $row.Status='UnsupportedSchema' }
             elseif ($row.Matches) { $row.Status='Matches' } else { $row.Status='NoMatches' }
         } catch {
@@ -787,7 +865,7 @@ function Invoke-LabCollection {
         }
     }
     $columns = @('Source','Kind','Status','AcquisitionMethod','AcquisitionStatus','IntegrityStatus','SourceBytes','SourceLastWriteTimeUtc','Evidence','EvidenceSHA256','EvidenceHashAfterRead','SourceHashBefore','SourceHashAfter','Records','Matches','Unsupported','ParseFailures','FirstRecordId','FirstRecordedTime','LastRecordId','LastRecordedTime','StartedUtc','FinishedUtc','Error')
-    $columns += @('SecurityRecords','FileReviewStatus','FileMatches','DeviceMatches','FileReviewSkipped','FileComputerUnmapped',
+    $columns += @('SecurityRecords','AuditLossEvents','FileReviewStatus','FileMatches','DeviceMatches','FileReviewSkipped','FileComputerUnmapped',
         'FileOutsideScope','FilePathUnusable','UnlinkedDeletes','FileReviewIssue')
     $columns += $script:ActivityChannelColumns + @('ActivityMatches','ProcessCreationSkipped','ScriptMetadataSkipped','SourceOnlyPayloads')
     Write-TableCsv $coverage (Join-Path $out 'coverage.csv') $columns
@@ -816,4 +894,4 @@ function Invoke-LabCollection {
     New-Row @{OutputDirectory=$out;Sources=$sources.Count;CandidateEvents=$events.Count;Coverage=$coverage;Review=$review;
         CaseReference=$reviewOptions.CaseReference;ManifestSHA256=(Get-Sha256 (Join-Path $out 'manifest-sha256.csv'))}
 }
-Export-ModuleMember -Function Invoke-LabCollection,Convert-EventXml,Get-Sha256,Get-FailureStatus,Add-LabReviewNote
+Export-ModuleMember -Function Invoke-LabCollection,Convert-EventXml,Get-Sha256,Get-FailureStatus,Get-LabEventReaderStatus,Add-LabReviewNote

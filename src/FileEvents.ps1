@@ -80,10 +80,10 @@ function Get-FileAuditEvent($Id,$Version,$Fields,$System,$Ns) {
     # removable storage or attribute a read or write to a specific device.
     $tasks = $System.SelectNodes('e:Task',$Ns)
     if ($tasks.Count) {
-        if ($tasks.Count -ne 1 -or $tasks[0].SelectSingleNode('*') -or
-            $tasks[0].InnerText -notmatch '\A[0-9]{1,5}\z' -or [int]$tasks[0].InnerText -gt 65535) {
+        if ($tasks.Count -ne 1 -or $tasks.Item(0).SelectSingleNode('*') -or
+            $tasks.Item(0).get_InnerText() -notmatch '\A[0-9]{1,5}\z' -or [int]$tasks.Item(0).get_InnerText() -gt 65535) {
             $issues += 'Invalid or ambiguous Task'
-        } else { $result.AuditTask = $tasks[0].InnerText }
+        } else { $result.AuditTask = $tasks.Item(0).get_InnerText() }
     }
     $outcome = Get-AuditKeywordOutcome $System $Ns
     if ($outcome -eq 'Invalid' -or ($outcome -eq 'Failure' -and $Id -ne '4656')) {

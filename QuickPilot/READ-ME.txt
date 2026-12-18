@@ -1,6 +1,6 @@
-LAB DESKTOP INTEGRITY CHECKER     |     USB PILOT REVISION 3     |     V0.6.1-dev
+LAB DESKTOP INTEGRITY CHECKER     |     USB PILOT REVISION 7     |     V0.6.5-dev
 
-Extract the entire USB-Pilot-R3 folder to an approved, protected USB drive.
+Extract the entire USB-Pilot-R7 folder to an approved, protected USB drive.
 Keep earlier kits and incomplete runs intact. Use a fresh folder.
 Use a clean spare Windows desktop. Keep the folder out of sync services.
 Do not run from inside the ZIP. Check the ZIP hash before first use.
@@ -10,12 +10,23 @@ Use only a verified copy. If Windows blocks it, stop and ask IT.
 
 TRY THE SAMPLE
 
-Double-click TEST-ONLY.cmd. Confirm that the window says revision 3.
-Expect "Sample test passed" with one fictional IT
-subject and one other subject. It tests saving, comparing, hashing and
-reporting. No account lookup or live event logs are used. If it fails,
-stop before live collection. Keep the folder and check INCOMPLETE.txt
-for the PowerShell version and the script line if available.
+Double-click TEST-ONLY.cmd. Check for revision 7. Look for these lines
+in the same window and the new TEST folder's PILOT-RESULT.html.
+
+    EVTX reader check: Ready
+    Sample test passed
+
+The same window shows both sample counts. Expect Company IT 1 and
+Other account 1. To view the report, press Windows+E, open the USB,
+then USB-Pilot-R7, Results and the TEST folder shown in the window.
+Double-click PILOT-RESULT. Windows may hide the .html ending.
+The sample checks the EVTX reader with a missing file and processes two
+fictional XML records. It does not read real logs or look up accounts.
+
+If the sample stops or says Incomplete, STOP before live collection.
+Keep the new folder. Share only the reader status, runtime version and
+script name, line and error type from the sample window, report or
+INCOMPLETE.txt. Do not send case files or logs.
 
 RUN THE SPARE DESKTOP PILOT
 
@@ -31,6 +42,17 @@ RUN THE SPARE DESKTOP PILOT
    until the command window says it is finished.
 
 READ THE RESULT
+
+The live window gives records read and candidate counts for each log.
+Review needed (yellow) means the read finished but retained history
+has a gap. Empty means the log opened with zero records. NoMatches
+means records were read but none matched the selected rules.
+Event 1101 means Windows reported dropped audit events. The count
+is the number of notices, not the number of missing events.
+
+Read Subjects, Targets and Group members separately. A subject can be
+a requester or a privilege recipient. A matching target or member does
+not identify the person who initiated a change. Do not add the counts.
 
 Open PILOT-RESULT.html inside the new Results folder shown on screen.
 TEST folders contain fictional samples. LIVE folders hold restricted

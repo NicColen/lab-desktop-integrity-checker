@@ -64,7 +64,7 @@ function Read-RunMetadata([string]$Path,[string]$State) {
     foreach ($node in $doc.SelectNodes('/p:Objs/p:Obj/p:MS/p:S | /p:Objs/p:Obj/p:MS/p:Obj[@N="Review"]/p:MS/p:I32',$ns)) {
         $fields.Add($node.GetAttribute('N'),$node.InnerText)
     }
-    if ($fields.Tool -cne 'Lab Desktop Integrity Checker' -or $fields.Version -cnotin @('0.6.0-dev','0.6.1-dev') -or
+    if ($fields.Tool -cne 'Lab Desktop Integrity Checker' -or $fields.Version -cnotin @('0.6.0-dev','0.6.1-dev','0.6.2-dev','0.6.3-dev','0.6.4-dev','0.6.5-dev') -or
         $fields.State -cne $State -or $fields.CaseReference -cnotmatch '\AC-[0-9a-f]{32}\z') {
         throw 'Unrecognized or unfinished V0.6 run checkpoint.'
     }
@@ -119,24 +119,50 @@ foreach ($name in @('run-start.clixml','run.clixml','coverage.csv','coverage.cli
 }
 $begin=Read-RunMetadata $files['run-start.clixml'] 'Started'
 $run=Read-RunMetadata $files['run.clixml'] 'Collected'
-if ($begin.CaseReference -cne $run.CaseReference -or $begin.StartedUtc -cne $run.StartedUtc -or
-    $begin.Version -cne $run.Version) { throw 'Case checkpoints disagree.' }
+foreach ($field in 'CaseReference','StartedUtc','Version','ModuleSHA256','ITPolicyMode','ITMapSHA256','PowerShell','OS') {
+    if ($begin[$field] -cne $run[$field]) { throw "Case checkpoints disagree on $field." }
+}
+# Earlier kits could label an empty read NoMatches and did not count 1101.
+$r7 = $run.Version -ceq '0.6.5-dev'
 
 # A failed acquisition can still be perfectly preserved in transit. Check
 # evidence claims separately, and report scope limitations even on success.
 $sources=@{}
 $unverified=0
 $noMatches=0
+$emptySources=$null
+$auditLossEvents=$null
+if ($r7) { $emptySources=0; $auditLossEvents=0 }
 $verifiedRecords=0
 foreach ($source in (Import-Csv -LiteralPath $files['coverage.csv'] -Encoding UTF8)) {
-    if (!$source.Evidence) { continue }
+    if (!$source.Evidence) {
+        if ($r7 -and $source.Status -in 'Matches','NoMatches','Empty') { throw 'Missing evidence for a completed read.' }
+        continue
+    }
     $leaf=[IO.Path]::GetFileName($source.Evidence)
     if ($leaf -cnotmatch '\A[0-9]{5,}\.(evtx|xml)\z' -or $source.Matches -notmatch '\A[0-9]+\z' -or
         $source.Records -notmatch '\A[0-9]+\z' -or [long]$source.Matches -gt [long]$source.Records) { throw 'Invalid source coverage.' }
-    $sources.Add($leaf,@{Row=$source;Count=0})
+    $sources.Add($leaf,@{Row=$source;Count=0;LossCount=0;LossFlags=0;EmptyFlags=0;Positions=@{}})
+    if ($r7) {
+        foreach ($field in 'ParseFailures','Unsupported','AuditLossEvents') {
+            if ($source.$field -cnotmatch '\A[0-9]+\z') { throw "Invalid source count for $field." }
+        }
+        if ($source.Status -eq 'Empty') {
+            if ($source.IntegrityStatus -cne 'Verified' -or [long]$source.Records -or [long]$source.Matches -or
+                [long]$source.ParseFailures -or [long]$source.Unsupported -or [long]$source.AuditLossEvents) {
+                throw 'Inconsistent Empty claim.'
+            }
+            $emptySources++
+        }
+        if ($source.Status -eq 'Matches' -and ($source.IntegrityStatus -cne 'Verified' -or
+            ![long]$source.Matches -or [long]$source.ParseFailures -or [long]$source.Unsupported)) {
+            throw 'Inconsistent Matches claim.'
+        }
+    }
     if ($source.Status -eq 'NoMatches') {
         if ($source.IntegrityStatus -ne 'Verified' -or [int]$source.Matches -ne 0 -or
-            [int]$source.ParseFailures -or [int]$source.Unsupported) { throw 'Inconsistent NoMatches claim.' }
+            [int]$source.ParseFailures -or [int]$source.Unsupported -or
+            ($r7 -and ![long]$source.Records)) { throw 'Inconsistent NoMatches claim.' }
         $noMatches++
     }
     if ($source.IntegrityStatus -ne 'Verified') { $unverified++; continue }
@@ -162,13 +188,33 @@ Import-Csv -LiteralPath $files['review.csv'] -Encoding UTF8 | ForEach-Object {
     $id=$_.ReviewId
     if ($id -cnotmatch '\AR[0-9]{6,10}\z' -or $_.CaseReference -cne $run.CaseReference) { throw 'Review reference mismatch.' }
     $review.Add($id,$true)
-    if ($_.ItemType -ceq 'Coverage') { $flags++ }
+    if ($_.ItemType -ceq 'Coverage') {
+        $flags++
+        if ($r7 -and $_.SourceStatus -cin 'Empty','AuditLoss') {
+            $source=$sources[$_.EvidenceFile]
+            if (!$source -or $_.Source -cne $source.Row.Source -or $_.EvidenceIntegrity -cne 'Verified' -or
+                $source.Row.IntegrityStatus -cne 'Verified' -or $_.EvidenceSHA256 -ne $source.Row.EvidenceSHA256) {
+                throw 'Coverage warning disagrees with source evidence.'
+            }
+            if ($_.SourceStatus -ceq 'Empty') { $source.EmptyFlags++ } else { $source.LossFlags++ }
+        }
+    }
     elseif ($_.ItemType -ceq 'Event') {
         $source=$sources[$_.EvidenceFile]
         if (!$source -or $_.EvidenceSHA256 -ne $source.Row.EvidenceSHA256 -or $_.EvidenceIntegrity -ne $source.Row.IntegrityStatus -or
             $_.SourceStatus -ne $source.Row.Status -or $_.EvidencePosition -notmatch '\A[1-9][0-9]*\z' -or
             [long]$_.EvidencePosition -gt [long]$source.Row.Records -or $_.GroupId -cnotmatch '\AG[0-9]{6,10}\z') {
             throw 'Review event disagrees with source coverage.'
+        }
+        if ($source.Positions.ContainsKey($_.EvidencePosition)) { throw 'Duplicate candidate position in source.' }
+        $source.Positions.Add($_.EvidencePosition,$true)
+        if ($r7 -and $_.EventId -ceq '1101' -and $_.Schema -ceq 'DocumentedFields') {
+            if ($_.Provider -cne 'Microsoft-Windows-Eventlog' -or $_.Channel -cne 'Security' -or
+                $_.Version -cne '0' -or $_.Category -cne 'LogIntegrity' -or $_.ActorClass -cne 'Unknown' -or
+                $_.SubjectPath -or $_.SubjectUserSid -or $_.TargetSid -or $_.MemberSid) {
+                throw 'Invalid audit loss event or attribution.'
+            }
+            $source.LossCount++
         }
         $source.Count++
         $events.Add($id,$_)
@@ -177,12 +223,22 @@ Import-Csv -LiteralPath $files['review.csv'] -Encoding UTF8 | ForEach-Object {
 }
 foreach ($source in $sources.Values) {
     if ($source.Count -ne [int]$source.Row.Matches) {throw 'Source candidate count mismatch.'}
+    if (!$r7) { continue }
+    if ($source.EmptyFlags -ne [int]($source.Row.Status -ceq 'Empty')) { throw 'Empty coverage warning mismatch.' }
+    if ($source.LossCount -ne [long]$source.Row.AuditLossEvents) { throw 'Audit loss event count mismatch.' }
+    # One warning per affected verified source, even if it also has a read gap.
+    $verifiedLoss = $source.Row.IntegrityStatus -ceq 'Verified' -and $source.LossCount -gt 0
+    if ($source.LossFlags -ne [int]$verifiedLoss) { throw 'Audit loss coverage warning mismatch.' }
+    if ($verifiedLoss) { $auditLossEvents+=$source.LossCount }
 }
 $unmatched=$events.Clone()
 Import-Csv -LiteralPath $files['events.csv'] -Encoding UTF8 | ForEach-Object {
     $original=$unmatched[$_.ReviewId]
     if (!$original) { throw 'Unexpected or duplicate event reference.' }
-    foreach ($column in @('GroupId','EvidenceFile','EvidencePosition','EvidenceSHA256','Computer','Channel','RecordId','EventId','ActorClass','ITMappingStatus','LogonReviewId','PriorPathReviewId')) {
+    foreach ($column in @('GroupId','EvidenceFile','EvidencePosition','EvidenceSHA256','EvidenceIntegrity','SourceStatus',
+        'Computer','Channel','RecordId','RecordedTime','EventId','Provider','Version','Category','Schema',
+        'ActorClass','ITMappingStatus','CompanyITAdminSid','SubjectPath','SubjectRole','SubjectUserSid',
+        'TargetRole','TargetSid','TargetSidComparison','MemberSid','MemberSidComparison','LogonReviewId','PriorPathReviewId')) {
         if (![string]::Equals($original.$column,$_.$column,[StringComparison]::Ordinal)) { throw "Event and review disagree on $column" }
     }
     $unmatched.Remove($_.ReviewId)
@@ -239,6 +295,10 @@ foreach ($file in 'report.html','management-summary.html') {
     if ($remaining.Count) {throw 'Missing report reference.'}
 }
 $totals=@{ReviewItems=$review.Count;ObservationGroups=$groups.Count;CoverageFlags=$flags;SessionLinks=$linkCount;DuplicateCopies=($events.Count-$groups.Count)}
+if ($r7) {
+    $totals.EmptySources=$emptySources
+    $totals.AuditLossEvents=$auditLossEvents
+}
 foreach ($key in $totals.Keys) {
     if ($run[$key] -cne [string]$totals[$key]) { throw "Run totals disagree on $key" }
 }
@@ -247,6 +307,7 @@ if ((Get-FileHash -LiteralPath $manifest -Algorithm SHA256).Hash -ne $ManifestSH
     CaseReference=$run.CaseReference; Version=$run.Version; ManifestSHA256=$ManifestSHA256
     VerifiedFiles=$listed.Count; Sources=$sources.Count; UnverifiedSources=$unverified
     RecordsInVerifiedCopies=$verifiedRecords; NoMatchesSources=$noMatches; CoverageFlags=$flags
+    EmptySources=$emptySources; AuditLossEvents=$auditLossEvents
     CandidateEvents=$events.Count; ObservationGroups=$groups.Count; SessionLinks=$linkCount
     Result='Inventory, bytes and report references agree. Assess coverage and original evidence separately.'
 }
