@@ -2,7 +2,7 @@
 # Runtime deliberately avoids PowerShell 3+ syntax and external modules.
 Set-StrictMode -Version 2
 $ErrorActionPreference = 'Stop'
-$script:CollectorVersion = '0.6.0-dev'
+$script:CollectorVersion = '0.6.1-dev'
 $script:ActorPolicy = 'Compare supported subject SIDs. Keep session and affected accounts separate. Human review required.'
 
 $script:ModuleDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -25,6 +25,18 @@ $script:ModuleDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
 . (Join-Path $script:ModuleDirectory 'ReviewNotes.ps1')
 
 function New-Row($Values) { New-Object PSObject -Property $Values }
+function Get-LabRowFields($Row) {
+    # The collector builds rows from note properties. Use named data fields
+    # only, without depending on the intrinsic wrapper under strict mode.
+    if ($null -eq $Row) { throw 'Unexpected null report row.' }
+    $fields = @{}
+    foreach ($member in (Get-Member -InputObject $Row -MemberType NoteProperty -ErrorAction Stop)) {
+        $name = $member.Name
+        $fields[$name] = $Row.$name
+    }
+    if (!$fields.Count) { throw 'Report row has no data fields.' }
+    return $fields
+}
 function Test-RedirectingLink($Path) {
     if (([IO.File]::GetAttributes($Path) -band [IO.FileAttributes]::ReparsePoint) -eq 0) { return $false }
     # Cloud placeholders also have ReparsePoint: reject only name-surrogate tags.
@@ -196,7 +208,7 @@ function Convert-EventXml($Text,[bool]$CheckOrder=$true,$ReviewOptions=$null) {
     $ambiguousFields = $false
     $timeZonePathSeen = $false
     $startupSeen = $false
-    $dataNodes = $null
+    $dataNodes = @()
     if (!$skipped) { $dataNodes = $doc.SelectNodes($fieldPath,$ns) }
     foreach ($n in $dataNodes) {
         $name = $n.LocalName
@@ -354,6 +366,8 @@ function Convert-EventXml($Text,[bool]$CheckOrder=$true,$ReviewOptions=$null) {
         $issues += 'Duplicate payload field'
     }
     $values = @{Provider=$provider;EventId=$id;Version=$version;Category=$category;Schema=$schema;PayloadIssue=($issues -join '. ');PreviousTime=$old;NewTime=$new;RecordId='';RecordedTime='';Channel=$channelName;Computer=$recordComputer;SubjectUserName='';PayloadXml='';PayloadHandling='';SkippedRule=$skipped}
+    # An unsupported activity can have an empty object name and still counts.
+    $values.IsActivity = ($null -ne $activity)
     if ($null -ne $activity -or $isRegistryAudit) {
         $values.PayloadHandling = 'PreservedSourceOnly'
     } elseif ($category -ne 'Unrelated') {
@@ -441,13 +455,13 @@ function Write-TableCsv($Rows,$Path,$Columns) {
     try {
         $writer = New-Object IO.StreamWriter($stream,(New-Object Text.UTF8Encoding($true)))
         $writer.WriteLine('"' + ($Columns -join '","') + '"')
+        # PowerShell 2 can enter foreach once for a null collection.
+        if ($null -eq $Rows) { return }
         $cells = New-Object 'string[]' $Columns.Count
         foreach ($row in $Rows) {
-            $properties = $row.PSObject.Properties
+            $fields = Get-LabRowFields $row
             for ($i=0; $i -lt $Columns.Count; $i++) {
-                $item = $properties[$Columns[$i]]
-                $value = ''
-                if ($item) { $value = [string]$item.Value }
+                $value = [string]$fields[$Columns[$i]]
                 if ($value -match '^\s*[=+@-]') { $value = "'" + $value }
                 $cells[$i] = $value.Replace('"','""')
             }
@@ -730,7 +744,7 @@ function Invoke-LabCollection {
                     if (@('UnsupportedSchema','BuildValidationRequired') -contains $parsed.Schema) { $row.Unsupported++ }
                     if ($parsed.PayloadHandling -eq 'PreservedSourceOnly') { $row.SourceOnlyPayloads++ }
                     else { $writer.WriteLine($parsed.PayloadXml) }
-                    if ($parsed.PSObject.Properties['ActivityObject']) { $row.ActivityMatches++ }
+                    if ($parsed.IsActivity) { $row.ActivityMatches++ }
                     $parsed | Add-Member NoteProperty Source $source.Source
                     $parsed | Add-Member NoteProperty EvidenceSHA256 $row.EvidenceSHA256
                     $parsed | Add-Member NoteProperty EvidenceIntegrity 'Verified'

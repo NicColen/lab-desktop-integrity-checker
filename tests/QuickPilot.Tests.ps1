@@ -113,6 +113,16 @@ $sample = Invoke-QuickPilot -TestOnly -Kit $kit -KitHash ('a'*64)
 Confirm-Check (!$sample.Incomplete -and $sample.Status -eq 'Sample test passed' -and $lookups -eq 0 -and !(& $module { $script:exports.Count })) 'sample uses XML only'
 Confirm-Check ([IO.File]::ReadAllText($sample.Report).Contains('Policy ' + (Get-ExecutionPolicy) + ' &middot;')) 'sample report shows the effective PowerShell policy'
 $sampleRoot = Split-Path -Parent $sample.Report
+$casePath = Join-Path $sampleRoot 'Case'
+$sampleRows = @(Import-Csv -LiteralPath (Join-Path $casePath 'events.csv'))
+Confirm-Check ($sampleRows.Count -eq 2 -and $sampleRows[0].ActorClass -ceq 'CompanyIT' -and
+    $sampleRows[1].ActorClass -ceq 'OtherAccount' -and $sampleRows[0].ActivityObject -ceq '' -and
+    $sampleRows[0].EventId -eq '1102') 'sample produces both sparse 1102 rows with distinct subjects'
+foreach ($table in 'activity.csv','clock.csv','timezone.csv','file-device.csv','correlations.csv') {
+    Confirm-Check ([IO.File]::ReadAllLines((Join-Path $casePath $table)).Length -eq 1) ('sample writes just the header in '+$table)
+}
+Confirm-Check ([IO.File]::ReadAllText($sample.Report).Contains('V0.6.1-dev') -and
+    [IO.File]::ReadAllText((Join-Path $casePath 'report.html')).Contains('V0.6.1-dev')) 'pilot and detailed report identify the revised collector'
 $examples = @(1001,1002 | ForEach-Object { [IO.File]::ReadAllText((Join-Path $sampleRoot ('sample-'+$_.ToString()+'.xml'))) })
 & $module { param($Xml) $script:examples = $Xml } $examples
 $trial = Invoke-Trial '' 'COLLECT'
@@ -148,4 +158,16 @@ function Test-PilotFiles { return $false }
 $failed = Invoke-Trial '1' 'COLLECT'
 $html = [IO.File]::ReadAllText($failed.Report)
 Confirm-Check ($failed.Incomplete -and $html.Contains('Attribution withheld') -and !$html.Contains('href=')) 'unverified case withholds counts and report links'
+# Simulate the reported kind of error, without reading a host account or log.
+function Invoke-LabCollection {
+    param([switch]$PreviewOnly)
+    if ($PreviewOnly) { return }
+    throw 'Fictional private error details about PSObject'
+}
+Confirm-Rejection { Invoke-QuickPilot -TestOnly -Kit $kit -KitHash ('a'*64) } 'Incomplete pilot while collecting and reading evidence*'
+$diagnostics = @(Get-ChildItem -LiteralPath $kit -Recurse -File -Filter 'INCOMPLETE.txt')
+Confirm-Check ($diagnostics.Count -eq 1) 'one diagnostic for a failed run'
+$diagnostic = [IO.File]::ReadAllText($diagnostics[0].FullName)
+Confirm-Check ($diagnostic.Contains('PowerShell ' + $PSVersionTable.PSVersion) -and $diagnostic -match 'QuickPilot\.Tests\.ps1 line [1-9][0-9]*' -and
+    !$diagnostic.Contains($repo) -and !$diagnostic.Contains('Fictional private')) 'failed sample records runtime and script position without paths or error text'
 Write-Output ("Passed $passed pilot checks. Fictional output in " + $kit)

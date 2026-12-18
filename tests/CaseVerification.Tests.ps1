@@ -42,7 +42,7 @@ Confirm-CaseCheck ($positive.NoMatchesSources -eq 1 -and $positive.CoverageFlags
 Confirm-CaseCheck ($positive.CaseReference -ceq $result.CaseReference -and $positive.VerifiedFiles -gt 0) 'case identity'
 Confirm-Rejection $original ('0'*64) 'independent digest'
 
-foreach ($fault in 'moved','hidden','missing','report','link','duplicate','reference','unlisted','checkpoint','no-matches','group') {
+foreach ($fault in 'moved','hidden','missing','report','link','duplicate','reference','unlisted','checkpoint','mixed-version','no-matches','group') {
     $folder=Join-Path $base ('copy['+$fault+']')
     $null=[IO.Directory]::CreateDirectory($folder)
     foreach ($file in [IO.Directory]::GetFiles($original,'*',[IO.SearchOption]::AllDirectories)) {
@@ -92,6 +92,7 @@ foreach ($fault in 'moved','hidden','missing','report','link','duplicate','refer
             switch ($fault) {
                 'reference' { $fileName='management-summary.html'; $old='R000001'; $new='R999999'; $errorText='report reference' }
                 'checkpoint' { $fileName='run.clixml'; $old='>Collected<'; $new='>Started<'; $errorText='checkpoint' }
+                'mixed-version' { $fileName='run.clixml'; $old='>0.6.1-dev<'; $new='>0.6.0-dev<'; $errorText='checkpoints disagree' }
                 'no-matches' { $fileName='coverage.csv'; $old='"Matches","ByteCopy"'; $new='"NoMatches","ByteCopy"'; $errorText='NoMatches claim' }
                 'group' { $fileName='observations.csv'; $old='R000002'; $new='R000001'; $errorText='group member' }
             }

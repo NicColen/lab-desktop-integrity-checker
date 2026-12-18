@@ -106,7 +106,7 @@ function Write-PilotReport {
     $html = @"
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>$title</title>
 <style>body{font:16px/1.5 Segoe UI,Arial,sans-serif;color:#183047;margin:4% auto;padding:0 3%;max-width:1000px}h1{margin:0}h2{font-size:20px;margin-top:28px}.ok,.issue{font-size:19px;padding:14px;background:#e4f4f0;border-left:5px solid #087568}.issue{background:#fff1dc;border-color:#ac530b}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px 6px;border-bottom:1px solid #cdd6de;text-align:left;word-wrap:break-word}thead{background:#edf3f9}a{color:#005994}code{word-break:break-all}small{color:#495a6b}</style></head>
-<body><small>LAB DESKTOP INTEGRITY CHECKER &middot; V0.6.0-dev &middot; RESTRICTED</small>
+<body><small>LAB DESKTOP INTEGRITY CHECKER &middot; V0.6.1-dev &middot; USB pilot revision 3 &middot; RESTRICTED</small>
 <h1>$title</h1><p class="$style">$status</p><p>$scope</p>
 <h2>1 &nbsp; Designated local account</h2>
 <p>$(ConvertTo-PilotHtml $Computer) &nbsp; / &nbsp; $(ConvertTo-PilotHtml $Account.Name) &nbsp; / &nbsp; <code>$(ConvertTo-PilotHtml $Account.Sid)</code></p>

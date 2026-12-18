@@ -19,8 +19,8 @@ if ($Name -match '^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)' -or
     throw 'Choose a new, unused archive name.'
 }
 
-# Use only the reviewed collector sources. A local edit must never get the
-# original build identity, even when the developer has staged that edit.
+# Use the reviewed V0.6 tree plus the three exact compatibility updates
+# for V0.6.1-dev. Never take expected hashes from the working copy.
 $commit = '3e77dacd71cc2d210005d45b69b131fa91796dfc'
 $tree = @(git -C $root ls-tree -r $commit -- src)
 if ($LASTEXITCODE -or $tree.Count -ne 18) { throw 'Cannot establish the V0.6 collector file list.' }
@@ -31,6 +31,9 @@ foreach ($line in $tree) {
     }
     $blobs.Add(('src\' + $Matches[2]), $Matches[1])
 }
+$blobs['src\LabIntegrity.psm1'] = '6b34aa41e40cfcf0dde8f96ed80a3a5f66719531'
+$blobs['src\Review.ps1'] = '7851dc7f9d055622e6cf7d63a520e1454cf24edb'
+$blobs['src\ManagementSummary.ps1'] = 'e00012bb6e7ed2d39ed8df62432795d26c424bab'
 $helpers = @('Identity.ps1','Pilot.ps1','Report.ps1')
 $inputs = [ordered]@{}
 foreach ($file in @('START-PILOT.cmd','TEST-ONLY.cmd','READ-ME.txt')) {
@@ -44,7 +47,8 @@ $template = [IO.File]::ReadAllText((Join-Path $pilot 'Start-Pilot.ps1'),$encodin
 $token = '@@APP_DIGEST@@'
 if ([regex]::Matches($template,$token).Count -ne 1) { throw 'Expected one app digest placeholder.' }
 $stage = Join-Path $dist ('stage-' + [Guid]::NewGuid().ToString('N'))
-$kit = Join-Path $stage 'USB-Pilot'
+$folder = 'USB-Pilot-R3'
+$kit = Join-Path $stage $folder
 $app = Join-Path $kit 'app'
 $null = New-Item -ItemType Directory -Path (Join-Path $app 'src')
 $expected = [ordered]@{}
@@ -56,7 +60,7 @@ foreach ($relative in $inputs.Keys) {
 $sources = @($blobs.Keys | ForEach-Object { Join-Path $app $_ })
 $actual = @(git -C $root hash-object --no-filters -- $sources)
 if ($LASTEXITCODE -or ($actual -join ',') -cne ($blobs.Values -join ',')) {
-    throw 'The staged collector differs from commit 3e77dac.'
+    throw 'The staged collector differs from the reviewed V0.6.1-dev files.'
 }
 
 $rows = foreach ($relative in $helpers + @($blobs.Keys)) {
@@ -81,7 +85,7 @@ $zip = [IO.Compression.ZipFile]::Open($draft,[IO.Compression.ZipArchiveMode]::Cr
 try {
     foreach ($relative in $expected.Keys) {
         $path = Join-Path $kit $relative
-        $member = 'USB-Pilot/' + $relative.Replace('\','/')
+        $member = $folder + '/' + $relative.Replace('\','/')
         $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,$path,$member)
     }
 } finally { $zip.Dispose() }
@@ -89,7 +93,7 @@ $zip = [IO.Compression.ZipFile]::OpenRead($draft)
 try {
     if ($zip.Entries.Count -ne $expected.Count) { throw 'Unexpected ZIP entry count.' }
     foreach ($relative in $expected.Keys) {
-        $entry = $zip.GetEntry('USB-Pilot/' + $relative.Replace('\','/'))
+        $entry = $zip.GetEntry($folder + '/' + $relative.Replace('\','/'))
         if (!$entry) { throw "Missing ZIP entry $relative" }
         $stream = $entry.Open()
         try { $hash = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }

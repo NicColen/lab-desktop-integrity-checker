@@ -136,7 +136,7 @@ function Set-EventReview($EventRow, $SourceRow, [string]$CompanyITAdminSid, $Des
         if ($EventRow.EventId -eq '4625') { $flag = 'Review failed sign-in' }
         elseif (@('10','12') -contains $EventRow.LogonType) { $flag = 'Review remote access' }
     }
-    if ($EventRow.PSObject.Properties['ActivityObject'] -and $EventRow.Schema -ne 'UnsupportedSchema') {
+    if ($EventRow.IsActivity -and $EventRow.Schema -ne 'UnsupportedSchema') {
         switch ($EventRow.Category) {
             'ProcessCreation' { $reason += ' Verify the creator and compare the process with approved test software.' }
             'ServiceInstall' { $flag = 'Priority review'; $reason += ' A configured service identity cannot identify the installer. Check the maintenance record.' }
@@ -222,7 +222,7 @@ function Write-ReviewReport($Events, $Coverage, $OutputDirectory, [string]$Compa
     foreach ($entry in $Events) {
         if ($entry.Category -eq 'FileAudit') { $files++; [void]$fileDevice.Add($entry) }
         if ($entry.Category -eq 'DeviceRecognition') { $devices++; [void]$fileDevice.Add($entry) }
-        if ($entry.PSObject.Properties['ActivityObject']) {
+        if ($entry.IsActivity) {
             [void]$activities.Add($entry)
             if (!$activityCounts.ContainsKey($entry.Category)) { $activityCounts[$entry.Category] = 0 }
             $activityCounts[$entry.Category]++
@@ -237,7 +237,7 @@ function Write-ReviewReport($Events, $Coverage, $OutputDirectory, [string]$Compa
     $gaps = @($Coverage | Where-Object { @('Discovered','Matches','NoMatches') -notcontains $_.Status })
     $hasSecurity = $false
     foreach ($source in $Coverage) {
-        if (!$source.PSObject.Properties['FileReviewStatus']) { continue }
+        if (!(Get-Member -InputObject $source -MemberType NoteProperty -Name FileReviewStatus)) { continue }
         if ($source.SecurityRecords) { $hasSecurity = $true }
         foreach ($field in @('SecurityRecords') + $script:ActivityChannelColumns) { $channelCounts[$field] += $source.$field }
         $processSkipped += $source.ProcessCreationSkipped
@@ -273,7 +273,7 @@ function Write-ReviewReport($Events, $Coverage, $OutputDirectory, [string]$Compa
             Summary=($gap.Kind + ' - ' + $gap.Status); Source=$gap.Source; SourceStatus=$gap.Status
             ReviewReason=$explanation; CompanyITAdminSid=$CompanyITAdminSid
         }
-        if ($gap.PSObject.Properties['Evidence']) {
+        if (Get-Member -InputObject $gap -MemberType NoteProperty -Name Evidence) {
             $item | Add-Member NoteProperty EvidenceFile ([IO.Path]::GetFileName($gap.Evidence))
             $item | Add-Member NoteProperty EvidenceIntegrity $gap.IntegrityStatus
             $item | Add-Member NoteProperty EvidenceSHA256 $gap.EvidenceSHA256
@@ -383,10 +383,9 @@ a{color:#135476}tr:target{outline:3px solid #b76400}code{overflow-wrap:anywhere}
                 }
                 # Only fixed markup is emitted. Preserve every field verbatim in the evidence.
                 $cell = @{}
+                $fields = Get-LabRowFields $entry
                 foreach ($name in $columns) {
-                    $property = $entry.PSObject.Properties[$name]
-                    if ($property) { $cell[$name] = [Security.SecurityElement]::Escape([string]$property.Value) }
-                    else { $cell[$name] = '' }
+                    $cell[$name] = [Security.SecurityElement]::Escape([string]$fields[$name])
                 }
                 $style = ''
                 if ($entry.ReviewFlag -ne 'Review') { $style = ' class="attention"' }

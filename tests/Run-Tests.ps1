@@ -6,6 +6,25 @@ $testRoot = Join-Path $root ('test-results\run-'+[Guid]::NewGuid().ToString('N')
 $null = New-Item -ItemType Directory -Path $testRoot -Force
 $script:passed = 0
 function Assert($Condition,$Message) { if (-not $Condition) { throw ('FAIL: '+$Message) }; $script:passed++; Write-Output ('PASS: '+$Message) }
+# Windows 7 sample regression. Exercise sparse rows and tables without
+# records under strict mode, independently of the host's foreach semantics.
+$legacyDir = Join-Path $testRoot 'legacy'
+$null = New-Item -ItemType Directory -Path $legacyDir
+& (Get-Module LabIntegrity) {
+    param($Folder)
+    $cols = @('Only','Absent','Number','Flag','Blank','Formula')
+    $row = New-Row @{Only='quoted "text"';Number=0;Flag=$false;Blank=$null;Formula='=3+2'}
+    Write-TableCsv @($row) (Join-Path $Folder 'sparse.csv') $cols
+    Write-TableCsv $null (Join-Path $Folder 'empty.csv') $cols
+} $legacyDir
+$sparse = Import-Csv (Join-Path $legacyDir 'sparse.csv')
+Assert ($sparse.Only -ceq 'quoted "text"' -and $sparse.Absent -ceq '' -and $sparse.Blank -ceq '' -and
+    $sparse.Number -ceq '0' -and $sparse.Flag -ceq 'False' -and $sparse.Formula -ceq "'=3+2") 'strict sparse rows preserve zero, false, quoting and formula protection'
+Assert ([IO.File]::ReadAllLines((Join-Path $legacyDir 'empty.csv')).Length -eq 1) 'a null table produces a header with no invented records'
+$legacyLookups = @(Get-ChildItem -LiteralPath (Join-Path $root 'src') -Filter '*.ps*1' | Where-Object {
+    [IO.File]::ReadAllText($_.FullName) -match '(?i)\.PSObject\b'
+})
+Assert ($legacyLookups.Count -eq 0) 'collector and reports avoid the intrinsic property lookup seen in the Windows 7 failure'
 function Event($Provider,$Id,$Version,$Payload) {
     '<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><System><Provider Name="'+$Provider+'"/><EventID>'+$Id+'</EventID><Version>'+$Version+'</Version><TimeCreated SystemTime="2025-01-01T00:00:00Z"/><EventRecordID>7</EventRecordID><Channel>Security</Channel><Computer>LAB-SYNTHETIC</Computer></System>'+$Payload+'</Event>'
 }
@@ -138,7 +157,7 @@ $relativeOut = Join-Path $testRoot 'relative[case]'
 Assert ([IO.File]::Exists((Join-Path $relativeOut 'manifest-sha256.csv'))) 'relative output follows PowerShell location and brackets remain literal'
 foreach ($checkpointFile in @('run-start.clixml','run.clixml')) {
     $checkpointPath = [Management.Automation.WildcardPattern]::Escape((Join-Path $relativeOut $checkpointFile))
-    Assert ((Import-Clixml -Path $checkpointPath).Version -eq '0.6.0-dev') ("Version 0.6.0-dev in " + $checkpointFile + ' at literal bracket path')
+    Assert ((Import-Clixml -Path $checkpointPath).Version -eq '0.6.1-dev') ("Version 0.6.1-dev in " + $checkpointFile + ' at literal bracket path')
 }
 $matchDoc = New-Object Xml.XmlDocument
 $matchDoc.Load((Join-Path $relativeOut 'evidence\00001-matches.xml'))

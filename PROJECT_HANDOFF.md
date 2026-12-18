@@ -1,16 +1,16 @@
-# Updated project handoff — 2026-12-17
+# Updated project handoff — 2026-12-18
 
 The [quick USB pilot](docs/QUICK_PILOT.md) adds a sample and a guided, confirmed live export using one operator-designated local IT account. [Validation results](docs/VALIDATION.md) cover synthetic testing and USB read-back. Native SID lookup and real EVTX export remain open.
 
 Project: **Lab Desktop Integrity Checker**. The current user request supersedes the provisional mobile-chat name Windows Time Auditor.
 
-For another mobile or desktop session, start with the [remote workstation handoff](SESSION_HANDOFF.md). It covers the V0.6.0-dev baseline and the later local changes, including the revision 2 USB pilot. The V0.5 ZIP is a historical snapshot.
+For another mobile or desktop session, start with the [remote workstation handoff](SESSION_HANDOFF.md). The Windows 7 sample failed during collection. Use the V0.6.1-dev revision 3 sample to retest before any live work. The December 17 transfer is a historical revision 2 snapshot.
 
 V1.0 validation has begun with the published V0.6.0-dev collector at `3e77dac`. Use the [validation kit guide](START-HERE-LAB.md) and [new host checks](docs/VALIDATION.md). Guest and physical-media results remain open.
 
 **V0.6 review workflow.** The [reviewer guide](docs/REVIEW_WORKFLOW.md) covers source-local session associations, duplicate presentation, the reduced management report and independent notes. Retain the returned manifest hash separately. Keep every source, coverage exception and per-event account classification. The time and record limits are conservative implementation choices pending lab validation. [Tested behavior and open gates](docs/VALIDATION.md)
 
-**Individual account mapping.** Each desktop has a separately created local IT administrator. The manual Start-Integrity-Check.cmd workflow requires an IT-approved CompanyITAdmins.csv with one exact computer name and unique full SID per desktop. The revision 2 live pilot asks for the designated local account, checks eligibility and writes a separate map for each confirmed run. Resolve the mapping separately for each event. Unknown computers stay flagged. Keep real assignments out of the repository. [Map setup](README.md#set-up-the-local-it-account-map) · [Revised milestones](docs/INTEGRITY_CHECK_PLAN.md#milestones)
+**Individual account mapping.** Each desktop has a separately created local IT administrator. The manual Start-Integrity-Check.cmd workflow requires an IT-approved CompanyITAdmins.csv with one exact computer name and unique full SID per desktop. The live pilot asks for the designated local account, checks eligibility and writes a separate map for each confirmed run. Resolve the mapping separately for each event. Unknown computers stay flagged. Keep real assignments out of the repository. [Map setup](README.md#set-up-the-local-it-account-map) · [Revised milestones](docs/INTEGRITY_CHECK_PLAN.md#milestones)
 
 **V0.5 activity review.** Software and update records, service and task changes, scoped registry changes, protective controls and reliability candidates appear in activity.csv and the main reports. Process creation and PowerShell script metadata require separate selections. The guided launcher offers additional channels without changing legacy channel defaults. Treat service identities, target tokens, provider SIDs and reporting users separately from initiating subjects. Never infer misconduct from a match. Full activity and 4657 payloads stay in the restricted source. [Review guide](docs/ACTIVITY_REVIEW.md) · [Load and validation results](docs/VALIDATION.md)
 

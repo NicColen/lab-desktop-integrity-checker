@@ -1,6 +1,7 @@
-LAB DESKTOP INTEGRITY CHECKER     |     USB PILOT     |     V0.6.0-dev
+LAB DESKTOP INTEGRITY CHECKER     |     USB PILOT REVISION 3     |     V0.6.1-dev
 
-Extract the entire USB-Pilot folder to an approved, protected USB drive.
+Extract the entire USB-Pilot-R3 folder to an approved, protected USB drive.
+Keep earlier kits and incomplete runs intact. Use a fresh folder.
 Use a clean spare Windows desktop. Keep the folder out of sync services.
 Do not run from inside the ZIP. Check the ZIP hash before first use.
 Both launchers request a temporary PowerShell execution policy (Bypass)
@@ -9,9 +10,12 @@ Use only a verified copy. If Windows blocks it, stop and ask IT.
 
 TRY THE SAMPLE
 
-Double-click TEST-ONLY.cmd. Expect "Sample test passed" with one fictional IT
+Double-click TEST-ONLY.cmd. Confirm that the window says revision 3.
+Expect "Sample test passed" with one fictional IT
 subject and one other subject. It tests saving, comparing, hashing and
-reporting. No account lookup or live event logs are used.
+reporting. No account lookup or live event logs are used. If it fails,
+stop before live collection. Keep the folder and check INCOMPLETE.txt
+for the PowerShell version and the script line if available.
 
 RUN THE SPARE DESKTOP PILOT
 

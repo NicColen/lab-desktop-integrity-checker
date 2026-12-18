@@ -38,6 +38,7 @@ function Invoke-QuickPilot {
     $parent = Join-Path $Kit 'Results'
     $kind = 'LIVE'
     if ($TestOnly) { $kind = 'TEST' }
+    Write-Host ('USB pilot revision 3 / V0.6.1-dev / Windows PowerShell ' + $PSVersionTable.PSVersion + ' / ' + ([IntPtr]::Size * 8) + '-bit')
     $run = Join-Path $parent ($kind + '-' + [guid]::NewGuid().ToString('N'))
     $casePath = Join-Path $run 'Case'
     $map = Join-Path $run 'CompanyITAdmins.csv'
@@ -115,8 +116,21 @@ function Invoke-QuickPilot {
         }
         Write-PilotReport @details
     } catch {
+        $failure = $_
         $message = 'Incomplete pilot while ' + $stage + '. Retain any partial files. Do not rely on this run.'
-        try { Write-NewPilotFile (Join-Path $run 'INCOMPLETE.txt') ([Text.Encoding]::UTF8.GetBytes($message)) } catch { }
-        throw ($message + ' ' + $_.Exception.Message)
+        # Keep the location and runtime, without source lines, paths or evidence text.
+        $location = 'Unknown'
+        if ($failure.InvocationInfo) {
+            $leaf = [IO.Path]::GetFileName($failure.InvocationInfo.ScriptName)
+            if ($leaf -match '\A[A-Za-z0-9-]+(?:\.Tests)?\.psm?1\z') {
+                $location = $leaf + ' line ' + $failure.InvocationInfo.ScriptLineNumber
+            }
+        }
+        $details = @($message, ('USB pilot revision 3 / V0.6.1-dev / ' + $kind),
+            ('Windows ' + [Environment]::OSVersion.Version + ' / PowerShell ' + $PSVersionTable.PSVersion +
+                ' / CLR ' + [Environment]::Version + ' / ' + ([IntPtr]::Size * 8) + '-bit'),
+            ($location + ' / ' + $failure.Exception.GetType().Name)) -join [Environment]::NewLine
+        try { Write-NewPilotFile (Join-Path $run 'INCOMPLETE.txt') ([Text.Encoding]::UTF8.GetBytes($details)) } catch { }
+        throw ($details + [Environment]::NewLine + $failure.Exception.Message)
     }
 }

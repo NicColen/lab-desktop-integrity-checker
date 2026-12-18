@@ -86,7 +86,7 @@ function Write-ManagementSummary($Groups,$Review,$Coverage,$OutputDirectory,$Sco
     foreach ($source in $Coverage) {
         if ($source.Kind -eq 'SyntheticXml') { $hasSynthetic = $true }
         if ($source.Status -eq 'NoMatches') { $noMatches++ }
-        if ($source.PSObject.Properties['SecurityRecords'] -and $source.SecurityRecords) { $securityRead = $true }
+        if ((Get-Member -InputObject $source -MemberType NoteProperty -Name SecurityRecords) -and $source.SecurityRecords) { $securityRead = $true }
     }
 
     $limitations = @{}

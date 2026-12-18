@@ -1,5 +1,19 @@
 # Validation and release gates
 
+## Windows 7 sample failure and revision 3 retest — 18 December 2026
+
+**Reported on the spare desktop.** The operator saw the sample stop during collection on Windows 7 with a missing PSObject property. Retain the incomplete attempt. The installed shell version, architecture, Windows build, UI language and failing line were not recorded in the message. No case files were supplied. This is a failed field trial, with no native retest yet. The error occurred after script startup. No change to the execution policy or permissions was indicated.
+
+**Candidate correction.** V0.6.1-dev replaces all eight direct intrinsic property lookups with explicit activity membership and named data fields. Empty activity names still count. Empty tables get a header and missing optional cells stay blank. The collector now handles a null table explicitly and uses an empty collection for deliberately skipped XML fields. Microsoft [documents a change in how foreach handles null in PowerShell 3](https://learn.microsoft.com/en-us/powershell/scripting/learn/deep-dives/everything-about-null#foreach). That is a portability risk, not a confirmed diagnosis of this occurrence. A failure during collection now records runtime, stage and available script position in INCOMPLETE.txt outside the case, without raw exception text, script contents or full paths.
+
+**Local checks.** On Windows 11 with the installed 32-bit and 64-bit Windows PowerShell 5.1 engines, 690 collector assertions and 43 pilot checks passed on each. The 64-bit host also passed 18 case-verification and 31 matrix checks. Tests covered sparse fields, empty tables, explicit subject classification, a simulated failure with limited diagnostics and rejection of inconsistent checkpoint versions. Both r2 and r3 passed locally, so the original problem did not reproduce here.
+
+The two kits were unpacked side by side in a local temporary path containing Chinese characters. The packaged revision 3 sample returned one fictional IT subject and one other subject. The independent host verifier accepted 22 files in each synthetic case. The revision 3 live prompt cancelled before account lookup. Fresh sessions reported Restricted before and after testing. No real account lookup, live EVTX, Windows 7 execution, PowerShell 2 installation, USB write or formal guest verdict was involved in these local tests.
+
+**Prepared USB check.** In a separate Windows 11 run, all 26 existing USB-Pilot-R3 program files matched the verified ZIP. The earlier manual kit, blank templates and revision 2 were restored alongside them. TEST-ONLY.cmd ran directly from USB under 64-bit Windows PowerShell 5.1.26100.10248. The sample showed one fictional IT subject and one other account. The independent host verifier accepted 22 files and two records with zero coverage flags. Fresh sessions reported Restricted before and after. No prior case files were restored. This same-host check leaves native Windows 7, live collection and independent transfer testing open.
+
+**Retest required.** Use [the revision 3 guide](QUICK_PILOT.md) and the same authorized Windows 7 spare. The ZIP SHA-256 is `3F0923035DD27B000C261E891E134D08F1A499D633D69514DD9B6B8E147E39AB`. Confirm the banner and both sample counts before any live work. The earlier results and performance measurements below belong to their original builds. The revised report writer still needs representative-volume testing.
+
 ## Remote workstation transfer rehearsal — 17 December 2026
 
 On the originating Windows 11 laptop, a clean Windows PowerShell 5.1 extraction of the [remote handoff](../SESSION_HANDOFF.md) passed the 79-file manifest check. A new working copy passed 687 core assertions, 17 case checks, 31 matrix checks and 33 pilot checks using a process-only development policy. The guest worksheet still showed 270 pending Windows observations and 270 pending collector verdicts. All eight USB worksheet entries were pending.

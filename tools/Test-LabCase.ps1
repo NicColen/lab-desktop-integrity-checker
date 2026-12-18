@@ -64,7 +64,7 @@ function Read-RunMetadata([string]$Path,[string]$State) {
     foreach ($node in $doc.SelectNodes('/p:Objs/p:Obj/p:MS/p:S | /p:Objs/p:Obj/p:MS/p:Obj[@N="Review"]/p:MS/p:I32',$ns)) {
         $fields.Add($node.GetAttribute('N'),$node.InnerText)
     }
-    if ($fields.Tool -cne 'Lab Desktop Integrity Checker' -or $fields.Version -cne '0.6.0-dev' -or
+    if ($fields.Tool -cne 'Lab Desktop Integrity Checker' -or $fields.Version -cnotin @('0.6.0-dev','0.6.1-dev') -or
         $fields.State -cne $State -or $fields.CaseReference -cnotmatch '\AC-[0-9a-f]{32}\z') {
         throw 'Unrecognized or unfinished V0.6 run checkpoint.'
     }
@@ -119,7 +119,8 @@ foreach ($name in @('run-start.clixml','run.clixml','coverage.csv','coverage.cli
 }
 $begin=Read-RunMetadata $files['run-start.clixml'] 'Started'
 $run=Read-RunMetadata $files['run.clixml'] 'Collected'
-if ($begin.CaseReference -cne $run.CaseReference -or $begin.StartedUtc -cne $run.StartedUtc) { throw 'Case checkpoints disagree.' }
+if ($begin.CaseReference -cne $run.CaseReference -or $begin.StartedUtc -cne $run.StartedUtc -or
+    $begin.Version -cne $run.Version) { throw 'Case checkpoints disagree.' }
 
 # A failed acquisition can still be perfectly preserved in transit. Check
 # evidence claims separately, and report scope limitations even on success.
