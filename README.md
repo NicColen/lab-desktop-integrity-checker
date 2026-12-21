@@ -1,14 +1,29 @@
 # Lab Desktop Integrity Checker
 
-**Windows 7 pilot** · Both revisions passed the sample and the Security-only live check on one Windows 7 SP1 zh-CN spare running Windows PowerShell 2.0. Use **USB-Pilot-R7** for the [next approved pilot](docs/QUICK_PILOT.md). It flagged an audit-loss notice that revision 6 omitted, distinguishes empty sources from nonempty logs without matches and displays subject, target and group-member comparisons separately.
+An offline **Windows PowerShell** tool for laboratory IT teams reviewing Windows event logs. It preserves full EVTX files, parses structured event XML and compares account identifiers with a verified per-desktop IT account map. Each report distinguishes events that warrant review from gaps in the available evidence.
+
+**Pilot status** · [USB-Pilot-R7](docs/QUICK_PILOT.md) is the preferred build for authorized tests. Use synthetic or approved lab evidence only. [Validation record](docs/VALIDATION.md) · [Technical milestones](docs/INTEGRITY_CHECK_PLAN.md)
+
+## How a case is built
+
+| Stage | Method | Source |
+| --- | --- | --- |
+| Acquisition | Export selected channels or copy approved archives before parsing. Record source provenance, SHA-256 digests and acquisition failures. | [Collector](src/LabIntegrity.psm1) |
+| Interpretation | Read EVTX with the .NET `EventLogReader` API. Resolve provider, event ID, version and named XML fields independently of localized message text. | [Parser](src/LabIntegrity.psm1) · [Schema tests](tests/AuditEvents.Tests.ps1) |
+| Account comparison | Resolve the originating computer from each record and compare full security identifiers (SIDs). Preserve separate subject, target and group-member comparisons. | [Desktop policy](src/DesktopPolicy.ps1) · [Policy tests](tests/DesktopPolicy.Tests.ps1) |
+| Session association | Link eligible events to a candidate logon within one contiguous Security log sequence. Require the same SID and nonzero logon ID, with limits of 30 minutes and 4,096 records. | [Association rules](src/Associations.ps1) · [Tests](tests/Associations.Tests.ps1) |
+
+A record gap or a backward jump in event time breaks continuity. A possible session link helps a reviewer navigate the log. It cannot establish who was physically operating the computer. The [review workflow](docs/REVIEW_WORKFLOW.md) keeps notes separate from collected evidence and groups repeated records for display.
+
+## What the pilot established
+
+On one Windows 7 SP1 zh-CN spare running Windows PowerShell 2.0, revisions 6 and 7 both passed the sample check and read 380 Security records. Revision 7 flagged an event 1101 notice for dropped audit events that revision 6 omitted. The case shows why a successful parse can still leave incomplete coverage. An empty log, an unreadable log and a readable log with zero matches require different interpretations.
 
 **USB pilot** · [Revision 7 ZIP](dist/LDIC-USB-Pilot-0.6.5-dev-r7.zip) · [SHA-256](dist/LDIC-USB-Pilot-0.6.5-dev-r7.zip.sha256) · [Revision 6 ZIP](dist/LDIC-USB-Pilot-0.6.4-dev-r6.zip) · [SHA-256](dist/LDIC-USB-Pilot-0.6.4-dev-r6.zip.sha256) · [Session handoff](SESSION_HANDOFF.md).
 
-**V0.6.5-dev is the preferred pilot build. V1.0 validation remains open.** [Start with the validation kit](START-HERE-LAB.md) · [Six-guest runbook](docs/DISPOSABLE_VM_VALIDATION.md) · [Local results and open gates](docs/VALIDATION.md)
+**V1.0 validation remains open.** [Start with the validation kit](START-HERE-LAB.md) · [Six-guest runbook](docs/DISPOSABLE_VM_VALIDATION.md) · [Local results and open gates](docs/VALIDATION.md)
 
-**V0.6.5-dev** compares Windows records with each desktop's designated local IT account. It reviews software, services, scheduled tasks, security controls, system failures, scoped file audits, devices, accounts, sessions, log integrity, clock and time-zone evidence. Use synthetic or authorized lab-only evidence. Earlier transfer ZIPs do not include V0.6. [Milestones](docs/INTEGRITY_CHECK_PLAN.md) · [Validation](docs/VALIDATION.md)
-
-**New in V0.6** · Review possible session links, see which exports overlap, consult a reduced management summary and add separate notes to verified cases. [Reviewer guide and example](docs/REVIEW_WORKFLOW.md)
+The collector covers software, services, scheduled tasks, security controls, system failures, scoped file audits, devices, accounts, sessions, log integrity, clocks and time zones. Earlier transfer ZIPs do not include V0.6.
 
 ## Set up the local IT account map
 
